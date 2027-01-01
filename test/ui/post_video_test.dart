@@ -6,77 +6,12 @@ import 'package:yarn/ui/post/widgets/post_details_screen.dart';
 import 'package:yarn/ui/post/widgets/post_video.dart';
 import 'package:yarn/ui/post/widgets/video_screen.dart';
 
-class _FakePlatform extends VideoPlayerPlatform {
-  final playing = <int>{};
-  final positions = <int, Duration>{};
-  final volumes = <int, double>{};
-  var _nextId = 0;
-
-  /// The one video that is playing.
-  int get current => playing.single;
-
-  @override
-  Future<void> init() async {}
-
-  @override
-  Future<int?> createWithOptions(VideoCreationOptions options) async {
-    positions[_nextId] = .zero;
-    return _nextId++;
-  }
-
-  @override
-  Stream<VideoEvent> videoEventsFor(int playerId) => Stream.value(
-    VideoEvent(
-      eventType: .initialized,
-      duration: const Duration(seconds: 16),
-      size: const Size(1280, 720),
-    ),
-  );
-
-  @override
-  Future<void> play(int playerId) async => playing.add(playerId);
-
-  @override
-  Future<void> pause(int playerId) async => playing.remove(playerId);
-
-  @override
-  Future<void> dispose(int playerId) async => playing.remove(playerId);
-
-  @override
-  Future<void> seekTo(int playerId, Duration position) async =>
-      positions[playerId] = position;
-
-  @override
-  Future<Duration> getPosition(int playerId) async => positions[playerId]!;
-
-  @override
-  Future<void> setVolume(int playerId, double volume) async =>
-      volumes[playerId] = volume;
-
-  @override
-  Future<void> setLooping(int playerId, bool looping) async {}
-
-  @override
-  Future<void> setPlaybackSpeed(int playerId, double speed) async {}
-
-  @override
-  Future<void> setMixWithOthers(bool mixWithOthers) async {}
-
-  @override
-  Future<void> setPreventsDisplaySleepDuringVideoPlayback(
-    int playerId,
-    bool prevents,
-  ) async {}
-
-  @override
-  Widget buildViewWithOptions(VideoViewOptions options) =>
-      const SizedBox.expand();
-}
+import 'fake_video_platform.dart';
 
 void main() {
-  late _FakePlatform platform;
+  late FakeVideoPlatform platform;
 
-  setUp(() => VideoPlayerPlatform.instance = platform = _FakePlatform());
+  setUp(() => VideoPlayerPlatform.instance = platform = FakeVideoPlatform());
 
   Future<void> pumpApp(WidgetTester tester) async {
     tester.view.devicePixelRatio = 1;
@@ -116,7 +51,7 @@ void main() {
     platform.positions[inFeed] = const Duration(seconds: 5);
     await tester.pump(const Duration(seconds: 1));
 
-    await tester.tap(find.byType(PostVideo));
+    await tester.tap(find.byType(PostVideo).first);
     await tester.pumpAndSettle();
     expect(find.byType(PostDetailsScreen), findsOneWidget);
     final inDetails = platform.current;
@@ -162,7 +97,7 @@ void main() {
     await scrollFeed(tester, -450);
     expect(platform.playing, isEmpty);
 
-    await tester.tap(find.byType(PostVideo));
+    await tester.tap(find.byType(PostVideo).first);
     await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel('Play video'));
     await tester.pumpAndSettle();

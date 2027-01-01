@@ -2,21 +2,27 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:yarn/routing/app_routes.dart';
 import 'package:yarn/ui/core/theme.dart';
 import 'package:yarn/ui/post/view_models/post_view_model.dart';
 import 'package:yarn/ui/post/widgets/comments.dart';
 import 'package:yarn/ui/post/widgets/post_actions.dart';
 import 'package:yarn/ui/post/widgets/post_content.dart';
-import 'package:yarn/ui/post/widgets/post_video.dart';
+import 'package:yarn/ui/post/widgets/media_pager.dart';
 
-/// The nearest [PostViewModel]'s post in full: swipeable photos, actions and
+/// The nearest [PostViewModel]'s post in full: swipeable media, actions and
 /// comments.
 class PostDetailsScreen extends StatefulWidget {
-  const PostDetailsScreen({super.key, this.writeComment = false});
+  const PostDetailsScreen({
+    super.key,
+    this.writeComment = false,
+    this.mediaIndex = 0,
+  });
 
   /// Whether to open at the comments with the comment box focused.
   final bool writeComment;
+
+  /// Which photo or video to open at.
+  final int mediaIndex;
 
   @override
   State<PostDetailsScreen> createState() => _PostDetailsScreenState();
@@ -118,23 +124,12 @@ class _PostDetailsScreenState extends State<PostDetailsScreen> {
             Padding(padding: inset, child: PostAuthorRow(post)),
             const SizedBox(height: 14),
             Padding(padding: inset, child: MentionText(post.text)),
-            if (post.video case final video?) ...[
+            if (post.media.isNotEmpty) ...[
               const SizedBox(height: 18),
               Padding(
                 padding: inset,
-                child: ClipRRect(
-                  borderRadius: .circular(18),
-                  child: PostVideo.withControls(
-                    video,
-                    minAspectRatio: 3 / 4,
-                    onToggleFullScreen: () =>
-                        Navigator.of(context).push(AppRoutes.video(video)),
-                  ),
-                ),
+                child: MediaPager(post.media, initialIndex: widget.mediaIndex),
               ),
-            ] else if (post.photos.isNotEmpty) ...[
-              const SizedBox(height: 18),
-              Padding(padding: inset, child: _PhotoPager(post.photos)),
             ],
             Padding(
               padding: const .symmetric(horizontal: 8, vertical: 4),
@@ -195,63 +190,6 @@ class _Header extends StatelessWidget {
           const SizedBox(width: 44),
         ],
       ),
-    );
-  }
-}
-
-/// Swipeable photos with a dot for each one.
-class _PhotoPager extends StatefulWidget {
-  const _PhotoPager(this.photos);
-
-  final List<String> photos;
-
-  @override
-  State<_PhotoPager> createState() => _PhotoPagerState();
-}
-
-class _PhotoPagerState extends State<_PhotoPager> {
-  int _page = 0;
-
-  @override
-  Widget build(BuildContext context) {
-    final count = widget.photos.length;
-    return Column(
-      children: [
-        AspectRatio(
-          aspectRatio: 3 / 4,
-          child: ClipRRect(
-            borderRadius: .circular(18),
-            child: PageView.builder(
-              itemCount: count,
-              onPageChanged: (page) => setState(() => _page = page),
-              itemBuilder: (_, index) => Image.asset(
-                widget.photos[index],
-                fit: .cover,
-                semanticLabel: 'Photo ${index + 1} of $count',
-              ),
-            ),
-          ),
-        ),
-        if (count > 1) ...[
-          const SizedBox(height: 14),
-          Row(
-            mainAxisAlignment: .center,
-            children: [
-              for (var i = 0; i < count; i++)
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  width: i == _page ? 18 : 6,
-                  height: 6,
-                  margin: const .symmetric(horizontal: 3),
-                  decoration: BoxDecoration(
-                    color: i == _page ? YarnColors.accent : YarnColors.divider,
-                    borderRadius: .circular(3),
-                  ),
-                ),
-            ],
-          ),
-        ],
-      ],
     );
   }
 }

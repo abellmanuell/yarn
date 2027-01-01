@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:yarn/domain/models/video.dart';
+import 'package:yarn/domain/models/media.dart';
 
 /// What the app's video players share: whose turn it is to play, whether sound
 /// is on, and how far each video has got.

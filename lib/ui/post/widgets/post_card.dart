@@ -4,19 +4,33 @@ import 'package:yarn/domain/models/post.dart';
 import 'package:yarn/routing/app_routes.dart';
 import 'package:yarn/ui/core/theme.dart';
 import 'package:yarn/ui/post/view_models/post_view_model.dart';
-import 'package:yarn/ui/post/widgets/photo_fan.dart';
 import 'package:yarn/ui/post/widgets/post_actions.dart';
 import 'package:yarn/ui/post/widgets/post_content.dart';
-import 'package:yarn/ui/post/widgets/post_video.dart';
+import 'package:yarn/ui/post/widgets/post_media.dart';
 
 /// A post in a feed. Tapping it opens the post's details.
-class PostCard extends StatelessWidget {
+class PostCard extends StatefulWidget {
   const PostCard(this.post, {super.key});
 
   final Post post;
 
   @override
+  State<PostCard> createState() => _PostCardState();
+}
+
+class _PostCardState extends State<PostCard> {
+  /// The photo or video swiped to.
+  int _mediaIndex = 0;
+
+  @override
+  void didUpdateWidget(PostCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.post.id != widget.post.id) _mediaIndex = 0;
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final post = widget.post;
     return ChangeNotifierProvider(
       // A new view model when this card is reused for another post.
       key: ValueKey(post.id),
@@ -46,16 +60,10 @@ class PostCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (post.video case final video?)
-                  Padding(
-                    padding: const .fromLTRB(18, 4, 18, 4),
-                    child: ClipRRect(
-                      borderRadius: .circular(18),
-                      child: PostVideo(video, minAspectRatio: 4 / 5),
-                    ),
-                  )
-                else
-                  PhotoFan(post.photos),
+                PostMedia(
+                  post.media,
+                  onIndexChanged: (index) => _mediaIndex = index,
+                ),
                 Padding(
                   padding: const .symmetric(horizontal: 8, vertical: 4),
                   child: PostActions(
@@ -71,7 +79,12 @@ class PostCard extends StatelessWidget {
   }
 
   void _open(BuildContext context, {bool writeComment = false}) {
-    Navigator.of(context)
-        .push(AppRoutes.postDetails(post, writeComment: writeComment));
+    Navigator.of(context).push(
+      AppRoutes.postDetails(
+        widget.post,
+        writeComment: writeComment,
+        mediaIndex: _mediaIndex,
+      ),
+    );
   }
 }

@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yarn/domain/models/video.dart';
+import 'package:yarn/domain/models/media.dart';
 import 'package:yarn/ui/post/widgets/post_video.dart';
 
 /// A video filling the screen, turned sideways if it is wide.

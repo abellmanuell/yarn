@@ -6,5 +6,6 @@ From Mixkit, used under the
 | File | Source |
 |---|---|
 | skate_line.mp4 | https://mixkit.co/free-stock-video/boy-skating-in-a-park-on-a-sunny-day-34388/ |
+| skate_jump.mp4 | https://mixkit.co/free-stock-video/young-skateboarder-getting-on-the-skateboard-with-a-pirouette-34384/ |
 
-`assets/images/skate_line_cover.jpg` is the first frame of `skate_line.mp4`.
+The `skate_*_cover.jpg` files in `assets/images` are frames from these videos.

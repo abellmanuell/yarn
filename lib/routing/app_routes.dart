@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:yarn/domain/models/post.dart';
-import 'package:yarn/domain/models/video.dart';
+import 'package:yarn/domain/models/media.dart';
 import 'package:yarn/ui/home/view_models/home_view_model.dart';
 import 'package:yarn/ui/home/widgets/home_screen.dart';
 import 'package:yarn/ui/post/view_models/post_view_model.dart';
@@ -32,13 +32,19 @@ abstract final class AppRoutes {
     ),
   );
 
-  static Route<void> postDetails(Post post, {bool writeComment = false}) =>
-      MaterialPageRoute(
-        builder: (_) => ChangeNotifierProvider(
-          create: (context) => PostViewModel.of(context, post),
-          child: PostDetailsScreen(writeComment: writeComment),
-        ),
-      );
+  static Route<void> postDetails(
+    Post post, {
+    bool writeComment = false,
+    int mediaIndex = 0,
+  }) => MaterialPageRoute(
+    builder: (_) => ChangeNotifierProvider(
+      create: (context) => PostViewModel.of(context, post),
+      child: PostDetailsScreen(
+        writeComment: writeComment,
+        mediaIndex: mediaIndex,
+      ),
+    ),
+  );
 
   static Route<void> video(Video video) => MaterialPageRoute(
     fullscreenDialog: true,

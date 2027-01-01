@@ -5,8 +5,9 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:video_player/video_player.dart';
-import 'package:yarn/domain/models/video.dart';
+import 'package:yarn/domain/models/media.dart';
 import 'package:yarn/ui/core/theme.dart';
+import 'package:yarn/ui/core/widgets/overlay_label.dart';
 import 'package:yarn/ui/post/view_models/video_session.dart';
 
 /// A video that plays by itself, muted at first, while most of it is on
@@ -47,7 +48,10 @@ class _PostVideoState extends State<PostVideo> {
 
   late final VideoSession _session;
   VideoPlayerController? _controller;
-  ScrollPosition? _scroll;
+
+  /// Every scrollable around the video: the feed, and a row of media.
+  List<ScrollableState> _scrollables = const [];
+  List<ScrollPosition> _scrolls = const [];
   bool _onTop = false;
   bool _visible = false;
   bool _starting = false;
@@ -78,21 +82,35 @@ class _PostVideoState extends State<PostVideo> {
     // A new screen size can move the video without scrolling.
     MediaQuery.sizeOf(context);
 
-    final scroll = Scrollable.maybeOf(context)?.position;
-    if (scroll != _scroll) {
-      _scroll?.removeListener(_scheduleCheck);
-      _scroll = scroll?..addListener(_scheduleCheck);
-    }
+    _stopListening();
+    _scrollables = [
+      for (
+        var scrollable = Scrollable.maybeOf(context);
+        scrollable != null;
+        scrollable = Scrollable.maybeOf(scrollable.context)
+      )
+        scrollable,
+    ];
+    _scrolls = [
+      for (final scrollable in _scrollables)
+        scrollable.position..addListener(_scheduleCheck),
+    ];
     _scheduleCheck();
   }
 
   @override
   void dispose() {
-    _scroll?.removeListener(_scheduleCheck);
+    _stopListening();
     _session.removeListener(_sync);
     _endTurn();
     unawaited(_controller?.dispose());
     super.dispose();
+  }
+
+  void _stopListening() {
+    for (final scroll in _scrolls) {
+      scroll.removeListener(_scheduleCheck);
+    }
   }
 
   /// Checks after the next layout: scrolling is announced before things move.
@@ -112,14 +130,26 @@ class _PostVideoState extends State<PostVideo> {
   }
 
   double _visibleFraction() {
-    final viewport = Scrollable.maybeOf(context)?.context.findRenderObject();
-    if (viewport is! RenderBox) return 1;
-    final box = context.findRenderObject()! as RenderBox;
-    if (!box.hasSize || box.size.height == 0) return 0;
-    final top = box.localToGlobal(Offset.zero, ancestor: viewport).dy;
-    final bottom = top + box.size.height;
-    final shown = math.min(bottom, viewport.size.height) - math.max(top, 0);
-    return shown / box.size.height;
+    final whole = _globalRect(context);
+    if (whole == null || whole.isEmpty) return 0;
+    var shown = whole;
+    for (final scrollable in _scrollables) {
+      final viewport = scrollable.mounted
+          ? _globalRect(scrollable.context)
+          : null;
+      if (viewport == null || !shown.overlaps(viewport)) return 0;
+      shown = shown.intersect(viewport);
+    }
+    return (shown.width * shown.height) / (whole.width * whole.height);
+  }
+
+  static Rect? _globalRect(BuildContext context) {
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return null;
+    return MatrixUtils.transformRect(
+      box.getTransformTo(null),
+      Offset.zero & box.size,
+    );
   }
 
   /// Plays or pauses to match [_shouldPlay] and whose turn it is.
@@ -238,13 +268,15 @@ class _PostVideoState extends State<PostVideo> {
           ),
         if (_hasControls && !failed)
           Semantics(
+            // Not merged with the cover's label.
+            container: true,
             button: true,
             label: value.isPlaying ? 'Pause video' : 'Play video',
             child: GestureDetector(behavior: .opaque, onTap: _togglePaused),
           ),
         if (!value.isPlaying && !failed)
           const IgnorePointer(child: Center(child: _PlayBadge())),
-        if (failed) const Center(child: _Label("Can't play this video")),
+        if (failed) const Center(child: OverlayLabel("Can't play this video")),
         Align(
           alignment: .bottomCenter,
           child: _hasControls && ready
@@ -263,7 +295,7 @@ class _PostVideoState extends State<PostVideo> {
         height: 44,
         child: Row(
           children: [
-            _Label(_clock(left.isNegative ? .zero : left)),
+            OverlayLabel(_clock(left.isNegative ? .zero : left)),
             const Spacer(),
             if (ready) _soundButton(),
           ],
@@ -403,33 +435,6 @@ class _PlayBadge extends StatelessWidget {
       child: Padding(
         padding: .all(12),
         child: Icon(Icons.play_arrow_rounded, size: 32, color: Colors.white),
-      ),
-    );
-  }
-}
-
-class _Label extends StatelessWidget {
-  const _Label(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: Colors.black45,
-        borderRadius: .circular(8),
-      ),
-      child: Padding(
-        padding: const .symmetric(horizontal: 7, vertical: 3),
-        child: Text(
-          text,
-          style: const TextStyle(
-            fontSize: 13,
-            fontWeight: .w500,
-            color: Colors.white,
-          ),
-        ),
       ),
     );
   }

@@ -1,21 +1,26 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:yarn/domain/models/media.dart';
+import 'package:yarn/ui/core/widgets/overlay_label.dart';
 
-/// Up to three overlapping photos: the outer two tilted outwards, the middle
-/// one upright and in front. The bottom edge is cropped.
+/// Two or more overlapping photos, cropped at the bottom edge. A pair tilts
+/// apart; otherwise the first three show, with the middle one upright and in
+/// front, and a count of the rest.
 class PhotoFan extends StatelessWidget {
-  const PhotoFan(this.photos, {super.key});
+  const PhotoFan(this.photos, {super.key}) : assert(photos.length > 1);
 
-  final List<String> photos;
+  final List<Photo> photos;
 
   static const _tilt = 0.12;
 
   @override
   Widget build(BuildContext context) {
-    if (photos.isEmpty) return const SizedBox.shrink();
+    final pair = photos.length == 2;
+    final hidden = photos.length - 3;
 
     return Semantics(
       image: true,
-      label: photos.length == 1 ? '1 photo' : '${photos.length} photos',
+      label: '${photos.length} photos',
+      excludeSemantics: true,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final width = constraints.maxWidth;
@@ -24,30 +29,23 @@ class PhotoFan extends StatelessWidget {
             child: ClipRect(
               child: Stack(
                 clipBehavior: .none,
-                children: [
-                  if (photos.length > 1)
-                    _photo(
-                      photos[0],
-                      width,
-                      left: 0.07,
-                      top: 0.06,
-                      turn: -_tilt,
-                    ),
-                  if (photos.length > 2)
-                    _photo(
-                      photos[2],
-                      width,
-                      left: 0.50,
-                      top: 0.03,
-                      turn: _tilt,
-                    ),
-                  _photo(
-                    photos.length == 1 ? photos[0] : photos[1],
-                    width,
-                    left: 0.285,
-                    top: 0.095,
-                  ),
-                ],
+                children: pair
+                    ? [
+                        _photo(0, width, left: 0.1, top: 0.05, turn: -_tilt),
+                        _photo(1, width, left: 0.47, top: 0.05, turn: _tilt),
+                      ]
+                    : [
+                        _photo(0, width, left: 0.07, top: 0.06, turn: -_tilt),
+                        _photo(
+                          2,
+                          width,
+                          left: 0.50,
+                          top: 0.03,
+                          turn: _tilt,
+                          badge: hidden > 0 ? '+$hidden' : null,
+                        ),
+                        _photo(1, width, left: 0.285, top: 0.095),
+                      ],
               ),
             ),
           );
@@ -58,11 +56,12 @@ class PhotoFan extends StatelessWidget {
 
   /// [left] and [top] are fractions of the fan's [width].
   Widget _photo(
-    String asset,
+    int index,
     double width, {
     required double left,
     required double top,
     double turn = 0,
+    String? badge,
   }) {
     return Positioned(
       left: width * left,
@@ -73,7 +72,14 @@ class PhotoFan extends StatelessWidget {
         angle: turn,
         child: ClipRRect(
           borderRadius: .circular(18),
-          child: Image.asset(asset, fit: .cover, excludeFromSemantics: true),
+          child: Stack(
+            fit: .expand,
+            children: [
+              Image.asset(photos[index].asset, fit: .cover),
+              if (badge != null)
+                Positioned(top: 10, right: 10, child: OverlayLabel(badge)),
+            ],
+          ),
         ),
       ),
     );

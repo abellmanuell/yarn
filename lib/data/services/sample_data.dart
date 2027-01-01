@@ -3,7 +3,7 @@ import 'package:yarn/domain/models/post.dart';
 import 'package:yarn/domain/models/profile_stats.dart';
 import 'package:yarn/domain/models/story.dart';
 import 'package:yarn/domain/models/user.dart';
-import 'package:yarn/domain/models/video.dart';
+import 'package:yarn/domain/models/media.dart';
 
 const _images = 'assets/images';
 
@@ -65,6 +65,19 @@ const profileStories = [
   Story(author: currentUser, image: '$_images/dancer_sky.jpg'),
 ];
 
+const _skateLine = Video(
+  asset: 'assets/videos/skate_line.mp4',
+  cover: '$_images/skate_line_cover.jpg',
+  duration: Duration(seconds: 16),
+  aspectRatio: 16 / 9,
+);
+const _skateJump = Video(
+  asset: 'assets/videos/skate_jump.mp4',
+  cover: '$_images/skate_jump_cover.jpg',
+  duration: Duration(seconds: 12),
+  aspectRatio: 16 / 9,
+);
+
 const _patagonia = Post(
   id: 'patagonia',
   reactions: 1284,
@@ -87,10 +100,10 @@ const _patagonia = Post(
   text:
       "Discover adventure in patagonia's peaks or serenity provence's "
       '@hamlets – arrival',
-  photos: [
-    '$_images/stride.jpg',
-    '$_images/runner_clouds.jpg',
-    '$_images/shoe_blue.jpg',
+  media: [
+    Photo('$_images/stride.jpg'),
+    Photo('$_images/runner_clouds.jpg'),
+    Photo('$_images/shoe_blue.jpg'),
   ],
 );
 
@@ -106,12 +119,17 @@ const discoverPosts = [
     community: 'streetlab',
     age: '2h ago',
     text: 'One clean line before the park filled up. Saturday again @kofi?',
-    video: Video(
-      asset: 'assets/videos/skate_line.mp4',
-      cover: '$_images/skate_line_cover.jpg',
-      duration: Duration(seconds: 16),
-      aspectRatio: 16 / 9,
-    ),
+    media: [_skateLine],
+  ),
+  Post(
+    id: 'skate-session',
+    reactions: 158,
+    comments: [Comment(author: _amara, age: '2h ago', text: 'The second one!')],
+    author: _kofi,
+    community: 'streetlab',
+    age: '2h ago',
+    text: 'Everything from this morning with @marcus',
+    media: [_skateJump, Photo('$_images/skater.jpg'), _skateLine],
   ),
   Post(
     id: 'two-lakes',
@@ -127,10 +145,12 @@ const discoverPosts = [
     community: 'trailheads',
     age: '3h ago',
     text: 'Two lakes, one summit and no signal. Thanks for the route @kofi',
-    photos: [
-      '$_images/alpine_lake.jpg',
-      '$_images/hiker.jpg',
-      '$_images/snow_peak.jpg',
+    media: [
+      Photo('$_images/alpine_lake.jpg'),
+      Photo('$_images/hiker.jpg'),
+      Photo('$_images/snow_peak.jpg'),
+      Photo('$_images/runner_clouds.jpg'),
+      Photo('$_images/cap_sky.jpg'),
     ],
   ),
 ];
@@ -147,10 +167,10 @@ const followingPosts = [
     community: 'streetlab',
     age: '20m ago',
     text: 'Golden hour laps with @marcus before the park closed',
-    photos: [
-      '$_images/cap_sky.jpg',
-      '$_images/skater.jpg',
-      '$_images/shoe_yellow.jpg',
+    media: [
+      Photo('$_images/cap_sky.jpg'),
+      Photo('$_images/skater.jpg'),
+      Photo('$_images/shoe_yellow.jpg'),
     ],
   ),
   Post(
@@ -163,11 +183,7 @@ const followingPosts = [
     community: 'movement',
     age: '2h ago',
     text: 'Gravity is only a suggestion. Shot by @tom',
-    photos: [
-      '$_images/dancer_sky.jpg',
-      '$_images/leap.jpg',
-      '$_images/stride.jpg',
-    ],
+    media: [Photo('$_images/dancer_sky.jpg'), Photo('$_images/leap.jpg')],
   ),
 ];
 
@@ -187,11 +203,7 @@ const profilePosts = [
     community: 'runclub',
     age: '1d ago',
     text: 'New pair, same slow pace. See you Sunday @nilesh',
-    photos: [
-      '$_images/shoe_blue.jpg',
-      '$_images/shoe_track.jpg',
-      '$_images/shoe_yellow.jpg',
-    ],
+    media: [Photo('$_images/shoe_blue.jpg')],
   ),
 ];
 
@@ -204,10 +216,10 @@ const profileMentions = [
     community: 'summits',
     age: '4h ago',
     text: 'Worth every step with @dw_beats',
-    photos: [
-      '$_images/snow_peak.jpg',
-      '$_images/hiker.jpg',
-      '$_images/alpine_lake.jpg',
+    media: [
+      Photo('$_images/snow_peak.jpg'),
+      Photo('$_images/hiker.jpg'),
+      Photo('$_images/alpine_lake.jpg'),
     ],
   ),
 ];
