@@ -189,11 +189,11 @@ class _Header extends StatelessWidget {
             onPressed: () {},
             style: IconButton.styleFrom(
               backgroundColor: YarnColors.soft,
-              foregroundColor: const Color(0xFFBDC4C2),
+              foregroundColor: YarnColors.ink,
               fixedSize: const Size.square(44),
               tapTargetSize: .shrinkWrap,
             ),
-            icon: const Icon(CupertinoIcons.ellipses_bubble_fill, size: 22),
+            icon: const Icon(CupertinoIcons.chat_bubble_2_fill, size: 23),
           ),
           const Spacer(),
           Semantics(
