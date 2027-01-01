@@ -1,4 +1,8 @@
-import 'models.dart';
+import 'package:yarn/domain/models/comment.dart';
+import 'package:yarn/domain/models/post.dart';
+import 'package:yarn/domain/models/profile_stats.dart';
+import 'package:yarn/domain/models/story.dart';
+import 'package:yarn/domain/models/user.dart';
 
 const _images = 'assets/images';
 
@@ -33,6 +37,12 @@ const _kofi = User(
   avatar: '$_images/avatar_kofi.jpg',
 );
 
+const currentUserStats = ProfileStats(
+  posts: 360,
+  followers: 160000,
+  following: 140000,
+);
+
 const discoverStories = [
   Story(author: _marcus, image: '$_images/shoe_yellow.jpg'),
   Story(author: _tom, image: '$_images/stride.jpg'),
@@ -55,6 +65,21 @@ const profileStories = [
 ];
 
 const _patagonia = Post(
+  id: 'patagonia',
+  reactions: 1284,
+  comments: [
+    Comment(
+      author: _amara,
+      age: '42m ago',
+      text: 'That last ridge looks unreal',
+    ),
+    Comment(
+      author: _kofi,
+      age: '30m ago',
+      text: 'Adding this to the list. @tom are you in?',
+    ),
+    Comment(author: _tom, age: '12m ago', text: 'Already packing'),
+  ],
   author: _nilesh,
   community: 'u8s',
   age: '1h ago',
@@ -71,6 +96,15 @@ const _patagonia = Post(
 const discoverPosts = [
   _patagonia,
   Post(
+    id: 'two-lakes',
+    reactions: 312,
+    comments: [
+      Comment(
+        author: _kofi,
+        age: '2h ago',
+        text: 'Told you the second lake was worth it',
+      ),
+    ],
     author: currentUser,
     community: 'trailheads',
     age: '3h ago',
@@ -85,6 +119,12 @@ const discoverPosts = [
 
 const followingPosts = [
   Post(
+    id: 'golden-hour',
+    reactions: 96,
+    comments: [
+      Comment(author: _marcus, age: '15m ago', text: 'My legs still hurt'),
+      Comment(author: _amara, age: '8m ago', text: 'That light!'),
+    ],
     author: _kofi,
     community: 'streetlab',
     age: '20m ago',
@@ -96,6 +136,11 @@ const followingPosts = [
     ],
   ),
   Post(
+    id: 'gravity',
+    reactions: 540,
+    comments: [
+      Comment(author: _tom, age: '1h ago', text: 'Took eleven tries, worth it'),
+    ],
     author: _amara,
     community: 'movement',
     age: '2h ago',
@@ -111,6 +156,15 @@ const followingPosts = [
 const profilePosts = [
   _patagonia,
   Post(
+    id: 'new-pair',
+    reactions: 208,
+    comments: [
+      Comment(
+        author: _nilesh,
+        age: '20h ago',
+        text: 'Slow pace is still a pace',
+      ),
+    ],
     author: currentUser,
     community: 'runclub',
     age: '1d ago',
@@ -125,6 +179,9 @@ const profilePosts = [
 
 const profileMentions = [
   Post(
+    id: 'every-step',
+    reactions: 77,
+    comments: [Comment(author: _marcus, age: '3h ago', text: 'What a view')],
     author: _tom,
     community: 'summits',
     age: '4h ago',

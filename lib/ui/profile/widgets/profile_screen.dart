@@ -1,26 +1,22 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:yarn/domain/models/profile_stats.dart';
+import 'package:yarn/domain/models/user.dart';
+import 'package:yarn/ui/core/compact_count.dart';
+import 'package:yarn/ui/core/theme.dart';
+import 'package:yarn/ui/core/widgets/avatar.dart';
+import 'package:yarn/ui/core/widgets/story_strip.dart';
+import 'package:yarn/ui/post/widgets/post_card.dart';
+import 'package:yarn/ui/profile/view_models/profile_view_model.dart';
 
-import '../sample_data.dart';
-import '../theme.dart';
-import '../widgets/avatar.dart';
-import '../widgets/post_card.dart';
-import '../widgets/story_strip.dart';
-
-class ProfileScreen extends StatefulWidget {
+class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
   @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
-}
-
-class _ProfileScreenState extends State<ProfileScreen> {
-  bool _showMentions = false;
-
-  @override
   Widget build(BuildContext context) {
-    final posts = _showMentions ? profileMentions : profilePosts;
+    final viewModel = context.watch<ProfileViewModel>();
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: .dark,
@@ -30,29 +26,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
             // Keeps scrolled content out from under the status bar.
             Container(
               height: MediaQuery.viewPaddingOf(context).top,
-              color: YarnColors.mint,
+              color: YarnColors.page,
             ),
             Expanded(
               child: ListView(
-                // No bounce: it would open a gap below the mint strip.
+                // No bounce: it would open a gap below the status bar strip.
                 physics: const ClampingScrollPhysics(),
                 padding: .only(
                   bottom: MediaQuery.viewPaddingOf(context).bottom + 16,
                 ),
                 children: [
-                  const _ProfilePanel(),
+                  _ProfilePanel(viewModel),
                   _centered(
                     Padding(
                       padding: const .fromLTRB(pageMargin, 8, pageMargin, 20),
                       child: Row(
                         children: [
-                          _tab(Icons.window_outlined, 'Post', false),
-                          _tab(CupertinoIcons.at, 'Mention', true),
+                          _tab(
+                            viewModel,
+                            .posts,
+                            Icons.window_outlined,
+                            'Post',
+                          ),
+                          _tab(
+                            viewModel,
+                            .mentions,
+                            CupertinoIcons.at,
+                            'Mention',
+                          ),
                         ],
                       ),
                     ),
                   ),
-                  for (final post in posts)
+                  for (final post in viewModel.posts)
                     _centered(
                       Padding(
                         padding: const .fromLTRB(pageMargin, 0, pageMargin, 8),
@@ -68,8 +74,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _tab(IconData icon, String label, bool mentions) {
-    final selected = mentions == _showMentions;
+  Widget _tab(
+    ProfileViewModel viewModel,
+    ProfileTab tab,
+    IconData icon,
+    String label,
+  ) {
+    final selected = tab == viewModel.tab;
     final color = selected ? YarnColors.ink : YarnColors.muted;
     return Expanded(
       child: Semantics(
@@ -77,7 +88,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         selected: selected,
         child: GestureDetector(
           behavior: .opaque,
-          onTap: () => setState(() => _showMentions = mentions),
+          onTap: () => viewModel.selectTab(tab),
           child: Container(
             height: 51,
             padding: const .symmetric(horizontal: 8),
@@ -122,45 +133,43 @@ Widget _centered(Widget child) {
   );
 }
 
-/// The white panel above the tabs: header, identity, stats and stories.
+/// Everything above the tabs: header, identity, stats and stories.
 class _ProfilePanel extends StatelessWidget {
-  const _ProfilePanel();
+  const _ProfilePanel(this.viewModel);
+
+  final ProfileViewModel viewModel;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: mintGradient(end: Colors.white, stop: 0.5),
-        borderRadius: const .vertical(bottom: .circular(20)),
-      ),
-      padding: const .only(top: 12, bottom: 29),
+    final user = viewModel.user;
+    return Padding(
+      padding: const .only(top: 12, bottom: 16),
       child: _centered(
         Column(
           children: [
-            const _Header(),
+            _Header(user: user),
             const SizedBox(height: 32),
-            Avatar(currentUser.avatar, size: 118),
+            Avatar(user.avatar, size: 118),
             const SizedBox(height: 16),
             Padding(
               padding: const .symmetric(horizontal: pageMargin),
               child: Text(
-                currentUser.name,
+                user.name,
                 textAlign: .center,
                 style: const TextStyle(fontSize: 24, fontWeight: .w600),
               ),
             ),
             Text(
-              currentUser.handle,
+              user.handle,
               style: const TextStyle(fontSize: 16, color: YarnColors.muted),
             ),
             const SizedBox(height: 24),
-            const _Stats(),
+            _Stats(viewModel.stats),
             const SizedBox(height: 24),
             StoryStrip(
-              stories: profileStories,
-              user: currentUser,
+              stories: viewModel.stories,
+              user: user,
               addLabel: 'Add Story',
-              addTileColor: YarnColors.tile,
               showAuthors: false,
             ),
           ],
@@ -171,7 +180,9 @@ class _ProfilePanel extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header();
+  const _Header({required this.user});
+
+  final User user;
 
   @override
   Widget build(BuildContext context) {
@@ -193,7 +204,7 @@ class _Header extends StatelessWidget {
                       children: [
                         Flexible(
                           child: Text(
-                            currentUser.firstName,
+                            user.firstName,
                             overflow: .ellipsis,
                             style: const TextStyle(
                               fontSize: 17.5,
@@ -213,7 +224,7 @@ class _Header extends StatelessWidget {
           TextButton(
             onPressed: () {},
             style: TextButton.styleFrom(
-              backgroundColor: Colors.white,
+              backgroundColor: YarnColors.soft,
               foregroundColor: YarnColors.ink,
               minimumSize: const Size(66, 44),
               tapTargetSize: .shrinkWrap,
@@ -240,7 +251,9 @@ class _Header extends StatelessWidget {
 }
 
 class _Stats extends StatelessWidget {
-  const _Stats();
+  const _Stats(this.stats);
+
+  final ProfileStats stats;
 
   @override
   Widget build(BuildContext context) {
@@ -254,22 +267,22 @@ class _Stats extends StatelessWidget {
       ),
       child: Row(
         children: [
-          _stat('360', 'Post'),
-          _stat('160k', 'Follower'),
-          _stat('140k', 'Following'),
+          _stat(stats.posts, 'Post'),
+          _stat(stats.followers, 'Follower'),
+          _stat(stats.following, 'Following'),
         ],
       ),
     );
   }
 
-  Widget _stat(String value, String label) {
+  Widget _stat(int value, String label) {
     return Expanded(
       child: FittedBox(
         fit: .scaleDown,
         child: Column(
           children: [
             Text(
-              value,
+              compactCount(value),
               style: const TextStyle(fontSize: 20, fontWeight: .w600),
             ),
             const SizedBox(height: 3),

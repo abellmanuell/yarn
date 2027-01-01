@@ -1,0 +1,238 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:yarn/domain/models/feed.dart';
+import 'package:yarn/domain/models/user.dart';
+import 'package:yarn/routing/app_routes.dart';
+import 'package:yarn/ui/core/theme.dart';
+import 'package:yarn/ui/core/widgets/avatar.dart';
+import 'package:yarn/ui/core/widgets/story_strip.dart';
+import 'package:yarn/ui/home/view_models/home_view_model.dart';
+import 'package:yarn/ui/home/widgets/yarn_nav_bar.dart';
+import 'package:yarn/ui/post/widgets/post_card.dart';
+
+class HomeScreen extends StatelessWidget {
+  const HomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final viewModel = context.watch<HomeViewModel>();
+    final safeBottom = MediaQuery.viewPaddingOf(context).bottom;
+    final navBottom = safeBottom > 0 ? safeBottom : 16.0;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: .dark,
+      child: Scaffold(
+        body: SafeArea(
+          bottom: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: maxContentWidth),
+              child: Stack(
+                children: [
+                  ListView(
+                    padding: .only(
+                      top: 12,
+                      bottom: navBottom + YarnNavBar.height + 16,
+                    ),
+                    children: [
+                      _Header(user: viewModel.currentUser),
+                      const SizedBox(height: 20),
+                      _FeedTabs(
+                        selected: viewModel.feed,
+                        onSelect: viewModel.selectFeed,
+                      ),
+                      const SizedBox(height: 4),
+                      StoryStrip(
+                        // Start each feed's stories from the beginning.
+                        key: ValueKey(viewModel.feed),
+                        stories: viewModel.stories,
+                        user: viewModel.currentUser,
+                        addLabel: 'Your Story',
+                      ),
+                      const SizedBox(height: 18),
+                      const _PostsHeading(),
+                      const SizedBox(height: 4),
+                      for (final post in viewModel.posts)
+                        Padding(
+                          padding: const .fromLTRB(10, 0, 10, 8),
+                          child: PostCard(post),
+                        ),
+                    ],
+                  ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    height: navBottom + YarnNavBar.height,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: .topCenter,
+                            end: .bottomCenter,
+                            colors: [
+                              YarnColors.page.withValues(alpha: 0),
+                              YarnColors.page,
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 21,
+                    right: 21,
+                    bottom: navBottom,
+                    child: const YarnNavBar(),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FeedTabs extends StatelessWidget {
+  const _FeedTabs({required this.selected, required this.onSelect});
+
+  final Feed selected;
+  final ValueChanged<Feed> onSelect;
+
+  static String _label(Feed feed) => switch (feed) {
+    .discover => 'Discover',
+    .following => 'Following',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const .symmetric(horizontal: pageMargin),
+      child: Wrap(
+        spacing: 21,
+        children: [
+          for (final feed in Feed.values)
+            Semantics(
+              button: true,
+              selected: feed == selected,
+              child: GestureDetector(
+                behavior: .opaque,
+                onTap: () => onSelect(feed),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  child: Center(
+                    widthFactor: 1,
+                    heightFactor: 1,
+                    child: Text(
+                      _label(feed),
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: .w600,
+                        color: feed == selected
+                            ? YarnColors.ink
+                            : YarnColors.muted,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header({required this.user});
+
+  final User user;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const .symmetric(horizontal: pageMargin),
+      child: Row(
+        children: [
+          Semantics(
+            label: '3 notifications',
+            button: true,
+            excludeSemantics: true,
+            onTap: () {},
+            child: TextButton(
+              onPressed: () {},
+              style: TextButton.styleFrom(
+                backgroundColor: YarnColors.soft,
+                foregroundColor: YarnColors.ink,
+                minimumSize: const Size(66, 44),
+                padding: const .symmetric(horizontal: 13),
+                tapTargetSize: .shrinkWrap,
+                shape: const StadiumBorder(),
+              ),
+              child: const Row(
+                mainAxisSize: .min,
+                children: [
+                  Icon(CupertinoIcons.bell_fill, size: 21),
+                  SizedBox(width: 6),
+                  Text('3', style: TextStyle(fontSize: 18, fontWeight: .w600)),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          IconButton(
+            tooltip: 'Messages',
+            onPressed: () {},
+            style: IconButton.styleFrom(
+              backgroundColor: YarnColors.soft,
+              foregroundColor: const Color(0xFFBDC4C2),
+              fixedSize: const Size.square(44),
+              tapTargetSize: .shrinkWrap,
+            ),
+            icon: const Icon(CupertinoIcons.ellipses_bubble_fill, size: 22),
+          ),
+          const Spacer(),
+          Semantics(
+            button: true,
+            label: 'Your profile',
+            child: GestureDetector(
+              onTap: () => Navigator.of(context).push(AppRoutes.profile()),
+              child: Avatar(user.avatar, size: 44, ring: 2),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PostsHeading extends StatelessWidget {
+  const _PostsHeading();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const .only(left: pageMargin, right: 6),
+      child: Row(
+        children: [
+          const Expanded(
+            child: Text(
+              'Recently Post',
+              style: TextStyle(fontSize: 16, color: YarnColors.muted),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Post options',
+            onPressed: () {},
+            color: YarnColors.muted,
+            icon: const Icon(Icons.more_horiz),
+          ),
+        ],
+      ),
+    );
+  }
+}

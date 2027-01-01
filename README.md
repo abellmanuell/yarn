@@ -1,17 +1,42 @@
-# yarn
+# Yarn
 
-A new Flutter project.
+A social app built with Flutter.
 
-## Getting Started
+```sh
+flutter run
+flutter analyze
+flutter test
+```
 
-This project is a starting point for a Flutter application.
+## Architecture
 
-A few resources to get you started if this is your first Flutter project:
+Yarn follows Flutter's
+[recommended architecture](https://docs.flutter.dev/app-architecture/guide):
+MVVM for the UI, over a data layer of repositories and services.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+```
+lib/
+  main.dart         App entry point
+  config/           Dependency injection (provider)
+  routing/          Every screen, paired with its view model
+  domain/models/    Plain data classes
+  data/
+    repositories/   Source of truth: an abstract class and its implementation
+    services/       Wrappers for the outside world: share sheet, sample data
+  ui/
+    core/           Theme, formatting and widgets shared between features
+    <feature>/
+      view_models/  State and actions for a screen
+      widgets/      The screen and its parts
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Dependencies point one way: widgets → view models → repositories → services.
+
+- Widgets hold layout and short-lived view state (focus, scroll position,
+  current photo). They never touch a repository or service.
+- View models depend on the abstract repositories, so they can be tested
+  without a UI.
+- To move to a real backend, add new repository implementations and choose them
+  in `config/dependencies.dart`. The data is bundled, so repositories are
+  currently synchronous. Network calls will also need async methods, with
+  loading and error states in the view models.

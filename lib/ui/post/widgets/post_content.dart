@@ -1,46 +1,11 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:yarn/domain/models/post.dart';
+import 'package:yarn/ui/core/theme.dart';
+import 'package:yarn/ui/core/widgets/avatar.dart';
 
-import '../models.dart';
-import '../theme.dart';
-import 'avatar.dart';
-import 'photo_fan.dart';
-
-class PostCard extends StatelessWidget {
-  const PostCard(this.post, {super.key});
-
-  final Post post;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      clipBehavior: .antiAlias,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: .circular(20),
-      ),
-      child: Column(
-        crossAxisAlignment: .stretch,
-        children: [
-          Padding(
-            padding: const .fromLTRB(18, 24, 18, 14),
-            child: Column(
-              crossAxisAlignment: .start,
-              children: [
-                _AuthorRow(post),
-                const SizedBox(height: 14),
-                _MentionText(post.text),
-              ],
-            ),
-          ),
-          PhotoFan(post.photos),
-        ],
-      ),
-    );
-  }
-}
-
-class _AuthorRow extends StatelessWidget {
-  const _AuthorRow(this.post);
+/// Author photo and name, with where and when the post was made.
+class PostAuthorRow extends StatelessWidget {
+  const PostAuthorRow(this.post, {super.key});
 
   final Post post;
 
@@ -81,8 +46,8 @@ class _AuthorRow extends StatelessWidget {
 }
 
 /// Body text with `@name` words coloured.
-class _MentionText extends StatelessWidget {
-  const _MentionText(this.text);
+class MentionText extends StatelessWidget {
+  const MentionText(this.text, {super.key});
 
   final String text;
 

@@ -1,7 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
-
-import '../theme.dart';
+import 'package:yarn/ui/core/theme.dart';
 
 /// Floating navigation pill with a separate create button. Only Home exists so
 /// far, so the other destinations do nothing.

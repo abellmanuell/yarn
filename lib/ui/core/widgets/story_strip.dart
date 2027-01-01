@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-
-import '../models.dart';
-import '../theme.dart';
-import 'avatar.dart';
+import 'package:yarn/domain/models/story.dart';
+import 'package:yarn/domain/models/user.dart';
+import 'package:yarn/ui/core/theme.dart';
+import 'package:yarn/ui/core/widgets/avatar.dart';
 
 /// A horizontal row of stories, starting with a tile for adding your own.
 class StoryStrip extends StatelessWidget {
@@ -11,14 +11,12 @@ class StoryStrip extends StatelessWidget {
     required this.stories,
     required this.user,
     required this.addLabel,
-    this.addTileColor = Colors.white,
     this.showAuthors = true,
   });
 
   final List<Story> stories;
   final User user;
   final String addLabel;
-  final Color addTileColor;
   final bool showAuthors;
 
   static const _tileWidth = 80.0;
@@ -46,7 +44,7 @@ class StoryStrip extends StatelessWidget {
     return Semantics(
       button: true,
       child: Material(
-        color: addTileColor,
+        color: YarnColors.soft,
         borderRadius: _radius,
         child: InkWell(
           borderRadius: _radius,

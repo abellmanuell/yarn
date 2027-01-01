@@ -1,33 +1,19 @@
-class User {
-  const User({required this.name, required this.handle, required this.avatar});
-
-  final String name;
-  final String handle;
-
-  /// Asset path.
-  final String avatar;
-
-  String get firstName => name.split(' ').first;
-}
-
-class Story {
-  const Story({required this.author, required this.image});
-
-  final User author;
-
-  /// Asset path.
-  final String image;
-}
+import 'package:yarn/domain/models/comment.dart';
+import 'package:yarn/domain/models/user.dart';
 
 class Post {
   const Post({
+    required this.id,
     required this.author,
     required this.community,
     required this.age,
     required this.text,
     required this.photos,
+    this.reactions = 0,
+    this.comments = const [],
   });
 
+  final String id;
   final User author;
   final String community;
   final String age;
@@ -37,4 +23,10 @@ class Post {
 
   /// Asset paths, left to right. The fan shows up to three.
   final List<String> photos;
+
+  /// Reactions from other people.
+  final int reactions;
+
+  /// Oldest first.
+  final List<Comment> comments;
 }
