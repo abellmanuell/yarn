@@ -1,5 +1,6 @@
 import 'package:yarn/domain/models/comment.dart';
 import 'package:yarn/domain/models/user.dart';
+import 'package:yarn/domain/models/video.dart';
 
 class Post {
   const Post({
@@ -8,7 +9,8 @@ class Post {
     required this.community,
     required this.age,
     required this.text,
-    required this.photos,
+    this.photos = const [],
+    this.video,
     this.reactions = 0,
     this.comments = const [],
   });
@@ -23,6 +25,9 @@ class Post {
 
   /// Asset paths, left to right. The fan shows up to three.
   final List<String> photos;
+
+  /// Shown instead of [photos] when set.
+  final Video? video;
 
   /// Reactions from other people.
   final int reactions;

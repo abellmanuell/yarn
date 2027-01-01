@@ -3,6 +3,7 @@ import 'package:yarn/domain/models/post.dart';
 import 'package:yarn/domain/models/profile_stats.dart';
 import 'package:yarn/domain/models/story.dart';
 import 'package:yarn/domain/models/user.dart';
+import 'package:yarn/domain/models/video.dart';
 
 const _images = 'assets/images';
 
@@ -95,6 +96,23 @@ const _patagonia = Post(
 
 const discoverPosts = [
   _patagonia,
+  Post(
+    id: 'skate-line',
+    reactions: 431,
+    comments: [
+      Comment(author: _kofi, age: '1h ago', text: 'Smooth. See you Saturday'),
+    ],
+    author: _marcus,
+    community: 'streetlab',
+    age: '2h ago',
+    text: 'One clean line before the park filled up. Saturday again @kofi?',
+    video: Video(
+      asset: 'assets/videos/skate_line.mp4',
+      cover: '$_images/skate_line_cover.jpg',
+      duration: Duration(seconds: 16),
+      aspectRatio: 16 / 9,
+    ),
+  ),
   Post(
     id: 'two-lakes',
     reactions: 312,

@@ -2,11 +2,13 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:yarn/routing/app_routes.dart';
 import 'package:yarn/ui/core/theme.dart';
 import 'package:yarn/ui/post/view_models/post_view_model.dart';
 import 'package:yarn/ui/post/widgets/comments.dart';
 import 'package:yarn/ui/post/widgets/post_actions.dart';
 import 'package:yarn/ui/post/widgets/post_content.dart';
+import 'package:yarn/ui/post/widgets/post_video.dart';
 
 /// The nearest [PostViewModel]'s post in full: swipeable photos, actions and
 /// comments.
@@ -116,7 +118,21 @@ class _PostDetailsScreenState extends State<PostDetailsScreen> {
             Padding(padding: inset, child: PostAuthorRow(post)),
             const SizedBox(height: 14),
             Padding(padding: inset, child: MentionText(post.text)),
-            if (post.photos.isNotEmpty) ...[
+            if (post.video case final video?) ...[
+              const SizedBox(height: 18),
+              Padding(
+                padding: inset,
+                child: ClipRRect(
+                  borderRadius: .circular(18),
+                  child: PostVideo.withControls(
+                    video,
+                    minAspectRatio: 3 / 4,
+                    onToggleFullScreen: () =>
+                        Navigator.of(context).push(AppRoutes.video(video)),
+                  ),
+                ),
+              ),
+            ] else if (post.photos.isNotEmpty) ...[
               const SizedBox(height: 18),
               Padding(padding: inset, child: _PhotoPager(post.photos)),
             ],
