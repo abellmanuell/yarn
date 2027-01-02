@@ -1,12 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yarn/main.dart';
 import 'package:yarn/ui/home/widgets/home_screen.dart';
 import 'package:yarn/ui/post/widgets/post_details_screen.dart';
 import 'package:yarn/ui/profile/widgets/profile_screen.dart';
 import 'package:yarn/ui/post/widgets/comments.dart';
 import 'package:yarn/ui/post/widgets/post_card.dart';
+
+import 'support/fakes.dart';
 
 void main() {
   setUpAll(() async {
@@ -31,7 +32,7 @@ void main() {
 
   testWidgets('home shows the discover feed', (tester) async {
     usePhone(tester);
-    await tester.pumpWidget(const YarnApp());
+    await pumpYarn(tester);
 
     expect(find.text('Discover'), findsOneWidget);
     expect(find.text('Your Story'), findsOneWidget);
@@ -41,7 +42,7 @@ void main() {
 
   testWidgets('following tab swaps the feed', (tester) async {
     usePhone(tester);
-    await tester.pumpWidget(const YarnApp());
+    await pumpYarn(tester);
 
     await tester.tap(find.text('Following'));
     await tester.pumpAndSettle();
@@ -55,7 +56,7 @@ void main() {
 
   testWidgets('avatar opens the profile and back returns', (tester) async {
     usePhone(tester);
-    await tester.pumpWidget(const YarnApp());
+    await pumpYarn(tester);
     await openProfile(tester);
 
     expect(find.byType(ProfileScreen), findsOneWidget);
@@ -70,7 +71,7 @@ void main() {
 
   testWidgets('mention tab swaps the profile posts', (tester) async {
     usePhone(tester);
-    await tester.pumpWidget(const YarnApp());
+    await pumpYarn(tester);
     await openProfile(tester);
     expect(find.text('Nilesh'), findsOneWidget);
 
@@ -82,7 +83,7 @@ void main() {
 
   testWidgets('tapping a home post opens that post', (tester) async {
     usePhone(tester);
-    await tester.pumpWidget(const YarnApp());
+    await pumpYarn(tester);
     await tester.tap(find.text('Following'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Kofi'));
@@ -109,7 +110,7 @@ void main() {
 
   testWidgets('tapping a profile post opens it and returns', (tester) async {
     usePhone(tester);
-    await tester.pumpWidget(const YarnApp());
+    await pumpYarn(tester);
     await openProfile(tester);
     await tester.tap(find.text('Nilesh'));
     await tester.pumpAndSettle();
@@ -127,7 +128,7 @@ void main() {
     tester,
   ) async {
     usePhone(tester);
-    await tester.pumpWidget(const YarnApp());
+    await pumpYarn(tester);
     await tester.tap(find.text('Following'));
     await tester.pumpAndSettle();
 
@@ -146,7 +147,7 @@ void main() {
     tester,
   ) async {
     usePhone(tester);
-    await tester.pumpWidget(const YarnApp());
+    await pumpYarn(tester);
     await tester.tap(find.text('Following'));
     await tester.pumpAndSettle();
 
@@ -170,7 +171,7 @@ void main() {
     tester,
   ) async {
     usePhone(tester);
-    await tester.pumpWidget(const YarnApp());
+    await pumpYarn(tester);
     await tester.tap(find.text('Following'));
     await tester.pumpAndSettle();
     await tester.tap(inFirstCard(find.text('2')));
@@ -208,7 +209,7 @@ void main() {
       return 'done';
     });
     addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-    await tester.pumpWidget(const YarnApp());
+    await pumpYarn(tester);
     await tester.tap(find.text('Following'));
     await tester.pumpAndSettle();
 
@@ -221,11 +222,169 @@ void main() {
     expect(shared.single.arguments.toString(), contains('Golden hour laps'));
   });
 
+  testWidgets('signs in, and signing out goes back from any screen', (
+    tester,
+  ) async {
+    usePhone(tester);
+    await pumpYarn(tester, auth: FakeAuthRepository());
+    expect(find.byType(HomeScreen), findsNothing);
+
+    Future<void> signIn(String password) async {
+      await tester.enterText(find.byType(TextFormField).at(1), password);
+      await tester.tap(find.text('Sign in'));
+      await tester.pumpAndSettle();
+    }
+
+    await signIn('');
+    expect(find.text('Enter your email address'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField).first, 'd@example.com');
+    await signIn('wrong');
+    expect(find.text('Wrong email or password'), findsOneWidget);
+    await signIn(FakeAuthRepository.password);
+    expect(find.byType(HomeScreen), findsOneWidget);
+
+    await openProfile(tester);
+    await tester.tap(find.byTooltip('Menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ProfileScreen), findsNothing);
+    expect(find.text('Welcome back'), findsOneWidget);
+  });
+
+  testWidgets('signs up, with a placeholder for the missing photo', (
+    tester,
+  ) async {
+    usePhone(tester);
+    await pumpYarn(tester, auth: FakeAuthRepository());
+    await tester.tap(find.text('Create an account'));
+    await tester.pumpAndSettle();
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'Ama Mensah');
+    await tester.enterText(fields.at(1), 'a b');
+    await tester.enterText(fields.at(2), 'ama@example.com');
+    await tester.enterText(fields.at(3), 'short');
+    await tester.tap(find.text('Create account'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Use 3 to 30'), findsOneWidget);
+    expect(find.text('Use at least 8 characters'), findsOneWidget);
+
+    await tester.enterText(fields.at(1), 'ama');
+    await tester.enterText(fields.at(3), 'long enough');
+    await tester.tap(find.text('Create account'));
+    await tester.pumpAndSettle();
+    await openProfile(tester);
+    expect(find.text('Ama Mensah'), findsOneWidget);
+    expect(find.text('@ama'), findsOneWidget);
+  });
+
+  testWidgets('offline shows why, and trying again works', (tester) async {
+    usePhone(tester);
+    final posts = FakePostRepository()..offline = true;
+    await pumpYarn(tester, posts: posts);
+    expect(find.textContaining("Can't reach Yarn"), findsOneWidget);
+
+    posts.offline = false;
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nilesh'), findsOneWidget);
+
+    posts.offline = true;
+    await tester.tap(inFirstCard(find.byTooltip('Save')));
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsOneWidget);
+  });
+
+  testWidgets('an unsent comment is kept', (tester) async {
+    usePhone(tester);
+    final posts = FakePostRepository();
+    await pumpYarn(tester, posts: posts);
+    await tester.tap(find.text('Nilesh'));
+    await tester.pumpAndSettle();
+    posts.offline = true;
+    await tester.enterText(find.byType(TextField), 'Hello');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Send comment'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(find.text('Hello'), findsOneWidget);
+    expect(find.byType(CommentTile), findsNWidgets(3));
+  });
+
+  testWidgets('follows an author from their post, but not yourself', (
+    tester,
+  ) async {
+    usePhone(tester);
+    await pumpYarn(tester);
+    await tester.tap(find.text('Nilesh'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Follow'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextButton, 'Following'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+
+    await openProfile(tester);
+    await tester.dragUntilVisible(
+      find.textContaining('New pair'),
+      find.byType(ListView).hitTestable().first,
+      const Offset(0, -200),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('New pair'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PostDetailsScreen), findsOneWidget);
+    expect(find.text('Follow'), findsNothing);
+  });
+
+  testWidgets('creates a post, without resending files after a failure', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final posts = FakePostRepository();
+    await pumpYarn(
+      tester,
+      posts: posts,
+      mediaPicker: const FakeMediaPicker([
+        AssetMedia('assets/images/skater.jpg'),
+        AssetMedia('assets/videos/skate_jump.mp4'),
+      ]),
+    );
+    await tester.tap(find.byTooltip('Create post'));
+    await tester.pumpAndSettle();
+    final post = find.widgetWithText(FilledButton, 'Post');
+    bool enabled() => tester.widget<FilledButton>(post).enabled;
+
+    await tester.enterText(find.byType(TextField).first, 'First light');
+    await tester.pump();
+    expect(enabled(), isFalse);
+    await tester.enterText(find.byType(TextField).last, 'streetlab');
+    await tester.tap(find.byTooltip('Add photos or videos'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Remove'), findsNWidgets(2));
+    expect(enabled(), isTrue);
+
+    posts.failCreating = true;
+    await tester.tap(post);
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(posts.uploads, hasLength(2));
+
+    posts.failCreating = false;
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.tap(post);
+    await tester.pumpAndSettle();
+    expect(posts.uploads, hasLength(2));
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(inFirstCard(find.text('First light')), findsOneWidget);
+  });
+
   for (final (width, scale) in [(320.0, 1.0), (320.0, 1.5), (393.0, 1.5)]) {
     // Overflow is reported as an exception, which fails the test.
     testWidgets('fits ${width}pt wide at ${scale}x text', (tester) async {
       usePhone(tester, width: width, scale: scale);
-      await tester.pumpWidget(const YarnApp());
+      await pumpYarn(tester);
       await tester.drag(find.byType(ListView).first, const Offset(0, -900));
       await tester.pumpAndSettle();
       await tester.drag(find.byType(ListView).first, const Offset(0, 2000));

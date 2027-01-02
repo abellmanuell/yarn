@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:yarn/domain/models/story.dart';
 import 'package:yarn/domain/models/user.dart';
 import 'package:yarn/ui/core/theme.dart';
+import 'package:yarn/ui/core/widgets/app_image.dart';
 import 'package:yarn/ui/core/widgets/avatar.dart';
 
 /// A horizontal row of stories, starting with a tile for adding your own.
@@ -93,7 +94,7 @@ class StoryStrip extends StatelessWidget {
         child: Stack(
           fit: .expand,
           children: [
-            Image.asset(story.image, fit: .cover, excludeFromSemantics: true),
+            AppImage(story.image),
             if (showAuthors)
               Positioned(
                 left: 5,

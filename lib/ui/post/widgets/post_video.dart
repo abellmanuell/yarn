@@ -5,6 +5,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:video_player/video_player.dart';
+import 'package:yarn/ui/core/widgets/app_image.dart';
 import 'package:yarn/domain/models/media.dart';
 import 'package:yarn/ui/core/theme.dart';
 import 'package:yarn/ui/core/widgets/overlay_label.dart';
@@ -186,18 +187,25 @@ class _PostVideoState extends State<PostVideo> {
     _session.release(this);
   }
 
+  static VideoPlayerController _controllerFor(String source) {
+    // Scrolling past a muted video should not stop the user's music.
+    final options = VideoPlayerOptions(mixWithOthers: true);
+    return isRemote(source)
+        ? VideoPlayerController.networkUrl(
+            Uri.parse(source),
+            videoPlayerOptions: options,
+          )
+        : VideoPlayerController.asset(source, videoPlayerOptions: options);
+  }
+
   Future<void> _load() async {
-    final controller = _controller = VideoPlayerController.asset(
-      widget.video.asset,
-      // Scrolling past a muted video should not stop the user's music.
-      videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
-    );
+    final controller = _controller = _controllerFor(widget.video.source);
     try {
       await controller.initialize();
       await controller.setLooping(true);
     } on Object catch (error) {
       // Includes platforms without a player, such as Windows and Linux.
-      debugPrint('Could not load ${widget.video.asset}: $error');
+      debugPrint('Could not load ${widget.video.source}: $error');
       _failed = true;
     }
     if (!mounted) return;
@@ -252,9 +260,8 @@ class _PostVideoState extends State<PostVideo> {
     return Stack(
       fit: .expand,
       children: [
-        Image.asset(
+        AppImage(
           widget.video.cover,
-          fit: .cover,
           semanticLabel: 'Video, ${_clock(widget.video.duration)}',
         ),
         if (ready)

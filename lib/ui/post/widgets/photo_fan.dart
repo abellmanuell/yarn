@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:yarn/ui/core/widgets/app_image.dart';
 import 'package:yarn/domain/models/media.dart';
 import 'package:yarn/ui/core/widgets/overlay_label.dart';
 
@@ -75,7 +76,7 @@ class PhotoFan extends StatelessWidget {
           child: Stack(
             fit: .expand,
             children: [
-              Image.asset(photos[index].asset, fit: .cover),
+              AppImage(photos[index].source),
               if (badge != null)
                 Positioned(top: 10, right: 10, child: OverlayLabel(badge)),
             ],

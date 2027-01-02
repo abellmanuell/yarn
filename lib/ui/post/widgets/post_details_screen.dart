@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:yarn/ui/core/attempt.dart';
+import 'package:yarn/ui/post/widgets/post_list_view.dart';
 import 'package:yarn/ui/core/theme.dart';
 import 'package:yarn/ui/post/view_models/post_view_model.dart';
 import 'package:yarn/ui/post/widgets/comments.dart';
@@ -35,7 +39,19 @@ class _PostDetailsScreenState extends State<PostDetailsScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.writeComment) _showLatestComments();
+    if (widget.writeComment) _showCommentsOnceLoaded();
+  }
+
+  void _showCommentsOnceLoaded() {
+    final viewModel = context.read<PostViewModel>();
+    void check() {
+      if (viewModel.loadingComments) return;
+      viewModel.removeListener(check);
+      if (mounted) _showLatestComments();
+    }
+
+    viewModel.addListener(check);
+    check();
   }
 
   @override
@@ -45,9 +61,11 @@ class _PostDetailsScreenState extends State<PostDetailsScreen> {
     super.dispose();
   }
 
-  void _addComment(String text) {
-    context.read<PostViewModel>().addComment(text);
-    _showLatestComments();
+  Future<bool> _addComment(String text) async {
+    final viewModel = context.read<PostViewModel>();
+    final sent = await attempt(context, () => viewModel.addComment(text));
+    if (sent && mounted) _showLatestComments();
+    return sent;
   }
 
   void _writeComment() {
@@ -105,6 +123,20 @@ class _PostDetailsScreenState extends State<PostDetailsScreen> {
     );
   }
 
+  Widget? _followButton(PostViewModel viewModel) {
+    final following = viewModel.following;
+    if (following == null) return null;
+    return TextButton(
+      onPressed: () => unawaited(attempt(context, viewModel.toggleFollowing)),
+      style: TextButton.styleFrom(
+        backgroundColor: following ? YarnColors.soft : YarnColors.accent,
+        foregroundColor: following ? YarnColors.ink : YarnColors.onAccent,
+        shape: const StadiumBorder(),
+      ),
+      child: Text(following ? 'Following' : 'Follow'),
+    );
+  }
+
   Widget _content(PostViewModel viewModel) {
     final post = viewModel.post;
     final comments = viewModel.comments;
@@ -121,7 +153,10 @@ class _PostDetailsScreenState extends State<PostDetailsScreen> {
         child: Column(
           crossAxisAlignment: .stretch,
           children: [
-            Padding(padding: inset, child: PostAuthorRow(post)),
+            Padding(
+              padding: inset,
+              child: PostAuthorRow(post, trailing: _followButton(viewModel)),
+            ),
             const SizedBox(height: 14),
             Padding(padding: inset, child: MentionText(post.text)),
             if (post.media.isNotEmpty) ...[
@@ -142,7 +177,9 @@ class _PostDetailsScreenState extends State<PostDetailsScreen> {
               color: YarnColors.divider,
             ),
             const SizedBox(height: 6),
-            if (comments.isEmpty)
+            if (comments.isEmpty &&
+                !viewModel.loadingComments &&
+                viewModel.commentsError == null)
               const Padding(
                 padding: .symmetric(horizontal: 18, vertical: 14),
                 child: Text(
@@ -152,6 +189,18 @@ class _PostDetailsScreenState extends State<PostDetailsScreen> {
               ),
             for (final comment in comments)
               Padding(padding: inset, child: CommentTile(comment)),
+            if (viewModel.loadingComments)
+              const LoadProgress()
+            else if (viewModel.commentsError case final error?)
+              LoadProblem(
+                error,
+                onRetry: () => unawaited(viewModel.loadComments()),
+              )
+            else if (viewModel.hasMoreComments)
+              TextButton(
+                onPressed: () => unawaited(viewModel.loadComments()),
+                child: const Text('Show more comments'),
+              ),
           ],
         ),
       ),

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:yarn/ui/core/widgets/app_image.dart';
 import 'package:yarn/domain/models/media.dart';
 import 'package:yarn/ui/core/widgets/overlay_label.dart';
 import 'package:yarn/ui/post/widgets/page_dots.dart';
@@ -24,10 +25,10 @@ class PostMedia extends StatelessWidget {
     final photos = media.whereType<Photo>().toList();
     return switch (media) {
       [] => const SizedBox.shrink(),
-      [Photo(:final asset)] => _single(
+      [Photo(:final source)] => _single(
         AspectRatio(
           aspectRatio: 1,
-          child: Image.asset(asset, fit: .cover, semanticLabel: '1 photo'),
+          child: AppImage(source, semanticLabel: '1 photo'),
         ),
       ),
       [final Video video] => _single(PostVideo(video, minAspectRatio: 4 / 5)),
@@ -120,9 +121,8 @@ class _MediaStripState extends State<_MediaStrip> {
       fit: .expand,
       children: [
         switch (widget.media[index]) {
-          Photo(:final asset) => Image.asset(
-            asset,
-            fit: .cover,
+          Photo(:final source) => AppImage(
+            source,
             semanticLabel: 'Photo, ${index + 1} of $count',
           ),
           final Video video => PostVideo(video, minAspectRatio: 1),

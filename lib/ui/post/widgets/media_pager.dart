@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:yarn/ui/core/widgets/app_image.dart';
 import 'package:yarn/domain/models/media.dart';
 import 'package:yarn/routing/app_routes.dart';
 import 'package:yarn/ui/post/widgets/page_dots.dart';
@@ -54,9 +55,8 @@ class _MediaPagerState extends State<MediaPager> {
               itemCount: media.length,
               onPageChanged: (page) => setState(() => _page = page),
               itemBuilder: (_, index) => switch (media[index]) {
-                Photo(:final asset) => Image.asset(
-                  asset,
-                  fit: .cover,
+                Photo(:final source) => AppImage(
+                  source,
                   semanticLabel: 'Photo ${index + 1} of ${media.length}',
                 ),
                 final Video video => ColoredBox(

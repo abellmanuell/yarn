@@ -1,13 +1,15 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:yarn/ui/core/time_ago.dart';
 import 'package:yarn/domain/models/post.dart';
 import 'package:yarn/ui/core/theme.dart';
 import 'package:yarn/ui/core/widgets/avatar.dart';
 
 /// Author photo and name, with where and when the post was made.
 class PostAuthorRow extends StatelessWidget {
-  const PostAuthorRow(this.post, {super.key});
+  const PostAuthorRow(this.post, {super.key, this.trailing});
 
   final Post post;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +30,7 @@ class PostAuthorRow extends StatelessWidget {
                   text: 'Posted in ${post.community}',
                   children: [
                     TextSpan(
-                      text: ' – ${post.age}',
+                      text: ' – ${timeAgo(post.createdAt)}',
                       style: TextStyle(
                         color: YarnColors.muted.withValues(alpha: 0.75),
                       ),
@@ -40,6 +42,7 @@ class PostAuthorRow extends StatelessWidget {
             ],
           ),
         ),
+        ?trailing,
       ],
     );
   }

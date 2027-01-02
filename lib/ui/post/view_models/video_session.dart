@@ -38,10 +38,10 @@ class VideoSession extends ChangeNotifier {
   }
 
   /// Where [video] was last stopped, in any player.
-  Duration? positionOf(Video video) => _positions[video.asset];
+  Duration? positionOf(Video video) => _positions[video.source];
 
   void savePosition(Video video, Duration position) =>
-      _positions[video.asset] = position;
+      _positions[video.source] = position;
 
   @override
   void dispose() {

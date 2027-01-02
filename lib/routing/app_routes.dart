@@ -2,6 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:yarn/domain/models/post.dart';
 import 'package:yarn/domain/models/media.dart';
+import 'package:yarn/ui/auth/view_models/auth_view_model.dart';
+import 'package:yarn/ui/auth/widgets/auth_screen.dart';
+import 'package:yarn/ui/create/view_models/create_post_view_model.dart';
+import 'package:yarn/ui/create/widgets/create_post_screen.dart';
 import 'package:yarn/ui/home/view_models/home_view_model.dart';
 import 'package:yarn/ui/home/widgets/home_screen.dart';
 import 'package:yarn/ui/post/view_models/post_view_model.dart';
@@ -12,9 +16,14 @@ import 'package:yarn/ui/profile/widgets/profile_screen.dart';
 
 /// Every screen in the app, each paired with its view model.
 abstract final class AppRoutes {
+  static Widget auth() => ChangeNotifierProvider(
+    create: (context) => AuthViewModel(auth: context.read()),
+    child: const AuthScreen(),
+  );
+
   static Widget home() => ChangeNotifierProvider(
     create: (context) => HomeViewModel(
-      posts: context.read(),
+      postRepository: context.read(),
       stories: context.read(),
       users: context.read(),
     ),
@@ -24,11 +33,24 @@ abstract final class AppRoutes {
   static Route<void> profile() => MaterialPageRoute(
     builder: (_) => ChangeNotifierProvider(
       create: (context) => ProfileViewModel(
-        posts: context.read(),
+        auth: context.read(),
+        postRepository: context.read(),
         stories: context.read(),
         users: context.read(),
       ),
       child: const ProfileScreen(),
+    ),
+  );
+
+  /// Completes with `true` if something was posted.
+  static Route<bool> createPost() => MaterialPageRoute(
+    fullscreenDialog: true,
+    builder: (_) => ChangeNotifierProvider(
+      create: (context) => CreatePostViewModel(
+        posts: context.read(),
+        mediaPicker: context.read(),
+      ),
+      child: const CreatePostScreen(),
     ),
   );
 
@@ -38,7 +60,7 @@ abstract final class AppRoutes {
     int mediaIndex = 0,
   }) => MaterialPageRoute(
     builder: (_) => ChangeNotifierProvider(
-      create: (context) => PostViewModel.of(context, post),
+      create: (context) => PostViewModel.of(context, post)..loadDetails(),
       child: PostDetailsScreen(
         writeComment: writeComment,
         mediaIndex: mediaIndex,

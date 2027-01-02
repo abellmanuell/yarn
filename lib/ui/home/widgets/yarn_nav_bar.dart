@@ -5,7 +5,9 @@ import 'package:yarn/ui/core/theme.dart';
 /// Floating navigation pill with a separate create button. Only Home exists so
 /// far, so the other destinations do nothing.
 class YarnNavBar extends StatelessWidget {
-  const YarnNavBar({super.key});
+  const YarnNavBar({super.key, required this.onCreate});
+
+  final VoidCallback onCreate;
 
   static const height = 64.0;
 
@@ -46,7 +48,7 @@ class YarnNavBar extends StatelessWidget {
             decoration: const BoxDecoration(shape: .circle, boxShadow: _shadow),
             child: IconButton.filled(
               tooltip: 'Create post',
-              onPressed: () {},
+              onPressed: onCreate,
               style: IconButton.styleFrom(
                 fixedSize: const Size.square(height),
                 backgroundColor: YarnColors.accent,

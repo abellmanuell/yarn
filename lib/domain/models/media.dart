@@ -4,24 +4,24 @@ sealed class Media {
 }
 
 class Photo extends Media {
-  const Photo(this.asset);
+  const Photo(this.source);
 
-  /// Asset path.
-  final String asset;
+  /// URL or asset path.
+  final String source;
 }
 
 class Video extends Media {
   const Video({
-    required this.asset,
+    required this.source,
     required this.cover,
     required this.duration,
     required this.aspectRatio,
   });
 
-  /// Asset path.
-  final String asset;
+  /// URL or asset path.
+  final String source;
 
-  /// Asset path of the image shown until the video plays.
+  /// URL or asset path of the image shown until the video plays.
   final String cover;
 
   final Duration duration;

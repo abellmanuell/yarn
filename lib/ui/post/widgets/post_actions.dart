@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:yarn/ui/core/attempt.dart';
 import 'package:yarn/ui/core/compact_count.dart';
 import 'package:yarn/ui/core/theme.dart';
 import 'package:yarn/ui/post/view_models/post_view_model.dart';
@@ -27,7 +28,7 @@ class PostActions extends StatelessWidget {
             size: 21,
             semanticLabel: 'Comment',
           ),
-          count: viewModel.comments.length,
+          count: viewModel.commentCount,
           onPressed: onComment,
         ),
         // A separate context, so the iPad share popover points at the button.
@@ -43,7 +44,7 @@ class PostActions extends StatelessWidget {
         IconButton(
           tooltip: saved ? 'Remove from saved' : 'Save',
           color: saved ? YarnColors.accent : YarnColors.ink,
-          onPressed: viewModel.toggleSaved,
+          onPressed: () => unawaited(attempt(context, viewModel.toggleSaved)),
           icon: Icon(
             saved ? CupertinoIcons.bookmark_fill : CupertinoIcons.bookmark,
             size: 21,
@@ -106,7 +107,7 @@ class _ReactionButtonState extends State<_ReactionButton> {
                 ),
                 onPressed: () {
                   _menu.close();
-                  viewModel.react(emoji);
+                  unawaited(attempt(context, () => viewModel.react(emoji)));
                 },
                 icon: Text(
                   emoji,
@@ -127,7 +128,7 @@ class _ReactionButtonState extends State<_ReactionButton> {
                 style: const TextStyle(fontSize: 18),
               ),
         count: viewModel.reactionCount,
-        onPressed: viewModel.toggleReaction,
+        onPressed: () => unawaited(attempt(context, viewModel.toggleReaction)),
         onLongPress: _menu.open,
       ),
     );

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +11,7 @@ import 'package:yarn/ui/core/theme.dart';
 import 'package:yarn/ui/core/widgets/avatar.dart';
 import 'package:yarn/ui/core/widgets/story_strip.dart';
 import 'package:yarn/ui/post/widgets/post_card.dart';
+import 'package:yarn/ui/post/widgets/post_list_view.dart';
 import 'package:yarn/ui/profile/view_models/profile_view_model.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -29,43 +32,61 @@ class ProfileScreen extends StatelessWidget {
               color: YarnColors.page,
             ),
             Expanded(
-              child: ListView(
-                // No bounce: it would open a gap below the status bar strip.
-                physics: const ClampingScrollPhysics(),
-                padding: .only(
-                  bottom: MediaQuery.viewPaddingOf(context).bottom + 16,
-                ),
-                children: [
-                  _ProfilePanel(viewModel),
-                  _centered(
-                    Padding(
-                      padding: const .fromLTRB(pageMargin, 8, pageMargin, 20),
-                      child: Row(
-                        children: [
-                          _tab(
-                            viewModel,
-                            .posts,
-                            Icons.window_outlined,
-                            'Post',
-                          ),
-                          _tab(
-                            viewModel,
-                            .mentions,
-                            CupertinoIcons.at,
-                            'Mention',
-                          ),
-                        ],
-                      ),
-                    ),
+              child: PostListLoader(
+                list: viewModel.posts,
+                onRefresh: viewModel.refresh,
+                child: ListView(
+                  // No bounce: it would open a gap below the status bar strip.
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: ClampingScrollPhysics(),
                   ),
-                  for (final post in viewModel.posts)
+                  padding: .only(
+                    bottom: MediaQuery.viewPaddingOf(context).bottom + 16,
+                  ),
+                  children: [
+                    _ProfilePanel(viewModel),
                     _centered(
                       Padding(
-                        padding: const .fromLTRB(pageMargin, 0, pageMargin, 8),
-                        child: PostCard(post),
+                        padding: const .fromLTRB(pageMargin, 8, pageMargin, 20),
+                        child: Row(
+                          children: [
+                            _tab(
+                              viewModel,
+                              .posts,
+                              Icons.window_outlined,
+                              'Post',
+                            ),
+                            _tab(
+                              viewModel,
+                              .mentions,
+                              CupertinoIcons.at,
+                              'Mention',
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                ],
+                    for (final post in viewModel.posts.posts)
+                      _centered(
+                        Padding(
+                          padding: const .fromLTRB(
+                            pageMargin,
+                            0,
+                            pageMargin,
+                            8,
+                          ),
+                          child: PostCard(post),
+                        ),
+                      ),
+                    PostListStatus(
+                      viewModel.posts,
+                      emptyText: switch (viewModel.tab) {
+                        .posts => "You haven't posted yet",
+                        .mentions => 'Nobody has mentioned you yet',
+                      },
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
@@ -139,6 +160,22 @@ class _ProfilePanel extends StatelessWidget {
 
   final ProfileViewModel viewModel;
 
+  Future<void> _showMenu(BuildContext context) => showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: YarnColors.page,
+    showDragHandle: true,
+    builder: (context) => SafeArea(
+      child: ListTile(
+        leading: const Icon(CupertinoIcons.square_arrow_right),
+        title: const Text('Sign out'),
+        onTap: () {
+          Navigator.of(context).pop();
+          unawaited(viewModel.signOut());
+        },
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final user = viewModel.user;
@@ -147,7 +184,7 @@ class _ProfilePanel extends StatelessWidget {
       child: _centered(
         Column(
           children: [
-            _Header(user: user),
+            _Header(user: user, onMenu: () => unawaited(_showMenu(context))),
             const SizedBox(height: 32),
             Avatar(user.avatar, size: 118),
             const SizedBox(height: 16),
@@ -180,9 +217,10 @@ class _ProfilePanel extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.user});
+  const _Header({required this.user, required this.onMenu});
 
   final User user;
+  final VoidCallback onMenu;
 
   @override
   Widget build(BuildContext context) {
@@ -240,7 +278,7 @@ class _Header extends StatelessWidget {
           const SizedBox(width: 11),
           IconButton(
             tooltip: 'Menu',
-            onPressed: () {},
+            onPressed: onMenu,
             color: YarnColors.ink,
             icon: const Icon(CupertinoIcons.equal, size: 28),
           ),
@@ -253,7 +291,8 @@ class _Header extends StatelessWidget {
 class _Stats extends StatelessWidget {
   const _Stats(this.stats);
 
-  final ProfileStats stats;
+  /// Null while loading.
+  final ProfileStats? stats;
 
   @override
   Widget build(BuildContext context) {
@@ -267,22 +306,22 @@ class _Stats extends StatelessWidget {
       ),
       child: Row(
         children: [
-          _stat(stats.posts, 'Post'),
-          _stat(stats.followers, 'Follower'),
-          _stat(stats.following, 'Following'),
+          _stat(stats?.posts, 'Post'),
+          _stat(stats?.followers, 'Follower'),
+          _stat(stats?.following, 'Following'),
         ],
       ),
     );
   }
 
-  Widget _stat(int value, String label) {
+  Widget _stat(int? value, String label) {
     return Expanded(
       child: FittedBox(
         fit: .scaleDown,
         child: Column(
           children: [
             Text(
-              compactCount(value),
+              value == null ? '–' : compactCount(value),
               style: const TextStyle(fontSize: 20, fontWeight: .w600),
             ),
             const SizedBox(height: 3),

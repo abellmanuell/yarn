@@ -1,34 +1,37 @@
 import 'package:flutter/foundation.dart';
 import 'package:yarn/domain/models/comment.dart';
-import 'package:yarn/domain/models/feed.dart';
+import 'package:yarn/domain/models/page.dart';
+import 'package:yarn/domain/models/picked_media.dart';
 import 'package:yarn/domain/models/post.dart';
+import 'package:yarn/domain/models/post_source.dart';
 
 /// The single source of truth for posts and what the current user has done to
-/// them. Notifies listeners when a reaction, save or comment changes.
+/// them. Notifies listeners when a post changes.
 abstract class PostRepository extends ChangeNotifier {
-  List<Post> feedPosts(Feed feed);
+  /// Newest first.
+  Future<Page<Post>> fetchPosts(PostSource source, {String? cursor});
 
-  /// Posts shown on the current user's profile.
-  List<Post> get profilePosts;
-
-  /// Posts that mention the current user.
-  List<Post> get mentions;
-
-  /// The current user's emoji on [post], if any.
-  String? reactionTo(Post post);
-
-  /// Everyone's reactions, including the current user's.
-  int reactionCount(Post post);
+  /// The newest known version of [post], so every view of it agrees.
+  Post latest(Post post);
 
   /// Sets the current user's reaction, or removes it when [emoji] is null.
-  void setReaction(Post post, String? emoji);
+  /// Shows at once, and is undone if it fails.
+  Future<void> setReaction(Post post, String? emoji);
 
-  bool isSaved(Post post);
-
-  void setSaved(Post post, {required bool saved});
+  /// Shows at once, and is undone if it fails.
+  Future<void> setSaved(Post post, {required bool saved});
 
   /// Oldest first.
-  List<Comment> commentsOn(Post post);
+  Future<Page<Comment>> fetchComments(Post post, {String? cursor});
 
-  void addComment(Post post, Comment comment);
+  Future<Comment> addComment(Post post, String text);
+
+  /// Returns an id for [createPost].
+  Future<String> uploadMedia(PickedMedia media);
+
+  Future<Post> createPost({
+    required String community,
+    required String text,
+    required List<String> mediaIds,
+  });
 }

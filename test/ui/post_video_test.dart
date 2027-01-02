@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player_platform_interface/video_player_platform_interface.dart';
-import 'package:yarn/main.dart';
 import 'package:yarn/ui/post/widgets/post_details_screen.dart';
 import 'package:yarn/ui/post/widgets/post_video.dart';
 import 'package:yarn/ui/post/widgets/video_screen.dart';
 
-import 'fake_video_platform.dart';
+import '../support/fake_video_platform.dart';
+import '../support/fakes.dart';
 
 void main() {
   late FakeVideoPlatform platform;
@@ -17,7 +17,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(393, 852);
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(const YarnApp());
+    await pumpYarn(tester);
   }
 
   Future<void> scrollFeed(WidgetTester tester, double by) async {

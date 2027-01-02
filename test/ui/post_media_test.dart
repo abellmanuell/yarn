@@ -2,12 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player_platform_interface/video_player_platform_interface.dart';
 import 'package:yarn/domain/models/media.dart';
-import 'package:yarn/main.dart';
 import 'package:yarn/ui/post/widgets/photo_fan.dart';
 import 'package:yarn/ui/post/widgets/post_details_screen.dart';
 import 'package:yarn/ui/post/widgets/post_media.dart';
 
-import 'fake_video_platform.dart';
+import '../support/fake_video_platform.dart';
+import '../support/fakes.dart';
 
 void main() {
   const photo = Photo('assets/images/skater.jpg');
@@ -58,7 +58,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(393, 852);
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(const YarnApp());
+    await pumpYarn(tester);
     // In steps: the list only learns its full length as it is scrolled.
     for (var i = 0; i < 2; i++) {
       await tester.drag(find.byType(ListView).first, const Offset(0, -540));

@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:yarn/ui/core/time_ago.dart';
 import 'package:yarn/domain/models/comment.dart';
 import 'package:yarn/domain/models/user.dart';
 import 'package:yarn/ui/core/theme.dart';
@@ -30,7 +33,7 @@ class CommentTile extends StatelessWidget {
                     style: const TextStyle(fontSize: 15, fontWeight: .w600),
                     children: [
                       TextSpan(
-                        text: '  ${comment.age}',
+                        text: '  ${timeAgo(comment.createdAt)}',
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: .w400,
@@ -65,7 +68,9 @@ class CommentComposer extends StatefulWidget {
   final User user;
   final FocusNode focusNode;
   final bool autofocus;
-  final ValueChanged<String> onSend;
+
+  /// Returns whether it was sent. If not, the text is kept.
+  final Future<bool> Function(String text) onSend;
 
   @override
   State<CommentComposer> createState() => _CommentComposerState();
@@ -80,11 +85,16 @@ class _CommentComposerState extends State<CommentComposer> {
     super.dispose();
   }
 
-  void _send() {
+  bool _sending = false;
+
+  Future<void> _send() async {
     final text = _text.text.trim();
     if (text.isEmpty) return;
-    _text.clear();
-    widget.onSend(text);
+    setState(() => _sending = true);
+    final sent = await widget.onSend(text);
+    if (!mounted) return;
+    setState(() => _sending = false);
+    if (sent) _text.clear();
   }
 
   @override
@@ -113,11 +123,14 @@ class _CommentComposerState extends State<CommentComposer> {
               controller: _text,
               focusNode: widget.focusNode,
               autofocus: widget.autofocus,
+              readOnly: _sending,
+              maxLength: 1000,
               minLines: 1,
               maxLines: 4,
               textCapitalization: .sentences,
               style: const TextStyle(fontSize: 15.5),
               decoration: InputDecoration(
+                counterText: '',
                 hintText: 'Add a comment',
                 hintStyle: const TextStyle(color: YarnColors.muted),
                 filled: true,
@@ -138,7 +151,9 @@ class _CommentComposerState extends State<CommentComposer> {
               tooltip: 'Send comment',
               color: YarnColors.accent,
               disabledColor: YarnColors.muted,
-              onPressed: value.text.trim().isEmpty ? null : _send,
+              onPressed: _sending || value.text.trim().isEmpty
+                  ? null
+                  : () => unawaited(_send()),
               icon: const Icon(CupertinoIcons.arrow_up_circle_fill, size: 32),
               padding: .zero,
               constraints: const BoxConstraints.tightFor(width: 44, height: 44),

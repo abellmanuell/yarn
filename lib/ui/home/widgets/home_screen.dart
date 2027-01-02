@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,9 +13,16 @@ import 'package:yarn/ui/core/widgets/story_strip.dart';
 import 'package:yarn/ui/home/view_models/home_view_model.dart';
 import 'package:yarn/ui/home/widgets/yarn_nav_bar.dart';
 import 'package:yarn/ui/post/widgets/post_card.dart';
+import 'package:yarn/ui/post/widgets/post_list_view.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
+
+  Future<void> _createPost(BuildContext context) async {
+    final viewModel = context.read<HomeViewModel>();
+    final posted = await Navigator.of(context).push(AppRoutes.createPost());
+    if (posted ?? false) viewModel.showNewPost();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -31,35 +40,49 @@ class HomeScreen extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: maxContentWidth),
               child: Stack(
                 children: [
-                  ListView(
-                    padding: .only(
-                      top: 12,
-                      bottom: navBottom + YarnNavBar.height + 16,
-                    ),
-                    children: [
-                      _Header(user: viewModel.currentUser),
-                      const SizedBox(height: 20),
-                      _FeedTabs(
-                        selected: viewModel.feed,
-                        onSelect: viewModel.selectFeed,
+                  PostListLoader(
+                    list: viewModel.posts,
+                    onRefresh: viewModel.posts.refresh,
+                    child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: .only(
+                        top: 12,
+                        bottom: navBottom + YarnNavBar.height + 16,
                       ),
-                      const SizedBox(height: 4),
-                      StoryStrip(
-                        // Start each feed's stories from the beginning.
-                        key: ValueKey(viewModel.feed),
-                        stories: viewModel.stories,
-                        user: viewModel.currentUser,
-                        addLabel: 'Your Story',
-                      ),
-                      const SizedBox(height: 18),
-                      const _PostsHeading(),
-                      const SizedBox(height: 4),
-                      for (final post in viewModel.posts)
-                        Padding(
-                          padding: const .fromLTRB(10, 0, 10, 8),
-                          child: PostCard(post),
+                      children: [
+                        _Header(user: viewModel.currentUser),
+                        const SizedBox(height: 20),
+                        _FeedTabs(
+                          selected: viewModel.feed,
+                          onSelect: viewModel.selectFeed,
                         ),
-                    ],
+                        const SizedBox(height: 4),
+                        StoryStrip(
+                          // Start each feed's stories from the beginning.
+                          key: ValueKey(viewModel.feed),
+                          stories: viewModel.stories,
+                          user: viewModel.currentUser,
+                          addLabel: 'Your Story',
+                        ),
+                        const SizedBox(height: 18),
+                        const _PostsHeading(),
+                        const SizedBox(height: 4),
+                        for (final post in viewModel.posts.posts)
+                          Padding(
+                            padding: const .fromLTRB(10, 0, 10, 8),
+                            child: PostCard(post),
+                          ),
+                        PostListStatus(
+                          viewModel.posts,
+                          emptyText: switch (viewModel.feed) {
+                            .discover => 'No posts yet. Write the first one!',
+                            .following =>
+                              'Posts from people you follow appear here. Open a '
+                                  'post in Discover to follow its author.',
+                          },
+                        ),
+                      ],
+                    ),
                   ),
                   Positioned(
                     left: 0,
@@ -85,7 +108,9 @@ class HomeScreen extends StatelessWidget {
                     left: 21,
                     right: 21,
                     bottom: navBottom,
-                    child: const YarnNavBar(),
+                    child: YarnNavBar(
+                      onCreate: () => unawaited(_createPost(context)),
+                    ),
                   ),
                 ],
               ),
