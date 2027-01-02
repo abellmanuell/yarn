@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:yarn/ui/profile/view_models/edit_profile_view_model.dart';
+import 'package:yarn/ui/profile/widgets/edit_profile_screen.dart';
 import 'package:yarn/domain/models/post.dart';
 import 'package:yarn/domain/models/media.dart';
 import 'package:yarn/ui/auth/view_models/auth_view_model.dart';
@@ -39,6 +41,17 @@ abstract final class AppRoutes {
         users: context.read(),
       ),
       child: const ProfileScreen(),
+    ),
+  );
+
+  static Route<void> editProfile() => MaterialPageRoute(
+    fullscreenDialog: true,
+    builder: (_) => ChangeNotifierProvider(
+      create: (context) => EditProfileViewModel(
+        users: context.read(),
+        mediaPicker: context.read(),
+      ),
+      child: const EditProfileScreen(),
     ),
   );
 

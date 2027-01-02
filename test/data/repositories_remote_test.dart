@@ -1,14 +1,17 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:yarn/data/repositories/auth_repository_remote.dart';
 import 'package:yarn/data/repositories/post_repository_remote.dart';
+import 'package:yarn/data/repositories/user_repository_remote.dart';
 import 'package:yarn/data/services/api_json.dart';
 import 'package:yarn/data/services/session_store.dart';
 import 'package:yarn/domain/app_exception.dart';
 import 'package:yarn/domain/models/media.dart';
+import 'package:yarn/domain/models/picked_media.dart';
 
 import '../support/fake_server.dart';
 
@@ -16,7 +19,7 @@ void main() {
   PostRepositoryRemote repository(Handler handler) {
     final posts = PostRepositoryRemote(
       api: apiClient(handler),
-      currentUser: userFromJson(userJson),
+      currentUser: () => userFromJson(userJson),
     );
     addTearDown(posts.dispose);
     return posts;
@@ -146,6 +149,38 @@ void main() {
       expect(notified, 1);
     });
 
+    test('keeps profile changes', () async {
+      final store = _MemoryStore();
+      final requests = <String>[];
+      final api = apiClient((request) async {
+        if (request.url.path.endsWith('/login')) return server(request);
+        requests.add('${request.method} ${request.url.path} ${request.body}');
+        return jsonResponse({
+          'user': {...userJson, 'avatarUrl': 'http://api.test/media/a.webp'},
+        });
+      });
+      final auth = AuthRepositoryRemote(api: api, store: store);
+      await auth.signIn(email: 'a@example.com', password: 'x');
+      final users = UserRepositoryRemote(
+        api: api,
+        currentUser: auth.currentUser!,
+        onUserChanged: auth.rememberUser,
+      );
+      addTearDown(users.dispose);
+      var notified = 0;
+      users.addListener(() => notified++);
+
+      await users.setPhoto(_TextPhoto());
+      expect(requests.single, 'PUT /api/v1/users/me/avatar photo');
+      expect(users.currentUser.avatar, 'http://api.test/media/a.webp');
+      expect(auth.currentUser!.avatar, users.currentUser.avatar);
+      expect(store.saved, contains('a.webp'));
+
+      // The same answer again is not a change.
+      await users.updateProfile(name: 'Ama Mensah', handle: '@ama');
+      expect(notified, 1);
+    });
+
     test('that cannot be read is ignored', () async {
       final store = _MemoryStore()..saved = jsonEncode({'user': 1});
       final api = apiClient(server)..tokens = null;
@@ -165,4 +200,18 @@ class _MemoryStore implements SessionStore {
 
   @override
   Future<void> write(String? session) async => saved = session;
+}
+
+class _TextPhoto implements PickedMedia {
+  @override
+  bool get isVideo => false;
+
+  @override
+  Future<Uint8List> readAsBytes() async => utf8.encode('photo');
+
+  @override
+  Future<int> length() async => 5;
+
+  @override
+  Stream<List<int>> openRead() => Stream.fromFuture(readAsBytes());
 }

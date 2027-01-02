@@ -81,7 +81,43 @@ class FakeUserRepository extends UserRepository {
   FakeUserRepository(this.currentUser);
 
   @override
-  final User currentUser;
+  User currentUser;
+
+  /// The handle somebody else has.
+  static const takenHandle = '@taken';
+
+  @override
+  Future<void> updateProfile({
+    required String name,
+    required String handle,
+  }) async {
+    if (handle == takenHandle) {
+      throw const AppException('That handle is taken');
+    }
+    _change(name: name, handle: handle, avatar: currentUser.avatar);
+  }
+
+  @override
+  Future<void> setPhoto(PickedMedia? photo) async => _change(
+    name: currentUser.name,
+    handle: currentUser.handle,
+    avatar: (photo as AssetMedia?)?.asset,
+  );
+
+  void _change({
+    required String name,
+    required String handle,
+    required String? avatar,
+  }) {
+    currentUser = User(
+      id: currentUser.id,
+      name: name,
+      handle: handle,
+      avatar: avatar,
+    );
+    notifyListeners();
+  }
+
   final _following = <String>{};
 
   @override
@@ -198,6 +234,9 @@ class FakeMediaPicker implements MediaPickerService {
   const FakeMediaPicker(this.files);
 
   final List<PickedMedia> files;
+
+  @override
+  Future<PickedMedia?> pickPhoto() async => files.firstOrNull;
 
   @override
   Future<List<PickedMedia>> pick({required int limit}) async =>

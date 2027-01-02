@@ -38,6 +38,11 @@ class PostList extends ChangeNotifier {
   /// Starts again from the newest posts, keeping the old ones until they load.
   Future<void> refresh() => _fetch(null);
 
+  /// Starts again if the list is in use, to show a change made elsewhere.
+  Future<void> reload() async {
+    if (_loaded) await refresh();
+  }
+
   /// Loads the next page, if there is one and nothing else is happening.
   Future<void> loadMore() async {
     if (_nextCursor case final cursor? when !_loading && _error == null) {

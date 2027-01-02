@@ -148,7 +148,8 @@ class _MediaRow extends StatelessWidget {
             dimension: _size,
             child: IconButton(
               tooltip: 'Add photos or videos',
-              onPressed: () => unawaited(_pick(context)),
+              onPressed: () =>
+                  unawaited(attemptPick(context, viewModel.addMedia)),
               style: IconButton.styleFrom(
                 backgroundColor: YarnColors.soft,
                 foregroundColor: YarnColors.accent,
@@ -159,21 +160,6 @@ class _MediaRow extends StatelessWidget {
           ),
       ],
     );
-  }
-
-  Future<void> _pick(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      await viewModel.addMedia();
-    } on PlatformException {
-      // Such as a photo that is only in iCloud and can't be downloaded.
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text("Couldn't open that. Try another photo or video."),
-          behavior: .floating,
-        ),
-      );
-    }
   }
 }
 

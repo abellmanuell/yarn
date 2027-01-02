@@ -7,6 +7,18 @@ import 'package:yarn/domain/models/picked_media.dart';
 class MediaPickerService {
   const MediaPickerService();
 
+  /// Returns null if cancelled.
+  Future<PickedMedia?> pickPhoto() async {
+    final file = await ImagePicker().pickImage(
+      source: .gallery,
+      maxWidth: 1024,
+      maxHeight: 1024,
+      imageQuality: 90,
+      requestFullMetadata: false,
+    );
+    return file == null ? null : _PickedFile(file);
+  }
+
   /// Returns up to [limit] photos and videos, or none if cancelled.
   Future<List<PickedMedia>> pick({required int limit}) async {
     final picker = ImagePicker();

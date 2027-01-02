@@ -42,8 +42,15 @@ class Dependencies {
     await auth.restore();
     return Dependencies(
       auth: auth,
-      users: (user) => UserRepositoryRemote(api: api, currentUser: user),
-      posts: (user) => PostRepositoryRemote(api: api, currentUser: user),
+      users: (user) => UserRepositoryRemote(
+        api: api,
+        currentUser: user,
+        onUserChanged: auth.rememberUser,
+      ),
+      posts: (user) => PostRepositoryRemote(
+        api: api,
+        currentUser: () => auth.currentUser ?? user,
+      ),
       mediaPicker: mediaPicker,
     );
   }

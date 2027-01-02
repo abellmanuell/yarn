@@ -12,7 +12,9 @@ class PostRepositoryRemote extends PostRepository {
   PostRepositoryRemote({required this._api, required this._currentUser});
 
   final ApiClient _api;
-  final User _currentUser;
+
+  /// Asked each time, since their handle can change.
+  final User Function() _currentUser;
   final _latest = <String, Post>{};
 
   /// Changes being sent: what the user wants now, and when it's settled.
@@ -28,8 +30,8 @@ class PostRepositoryRemote extends PostRepository {
         ...switch (source) {
           .discover => {'feed': 'discover'},
           .following => {'feed': 'following'},
-          .mine => {'author': bareHandle(_currentUser)},
-          .mentions => {'mentioning': bareHandle(_currentUser)},
+          .mine => {'author': bareHandle(_currentUser())},
+          .mentions => {'mentioning': bareHandle(_currentUser())},
         },
         'cursor': ?cursor,
       },

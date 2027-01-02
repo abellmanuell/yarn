@@ -54,11 +54,12 @@ class ApiClient {
   /// has to be repeated.
   Future<Json> upload(
     String path, {
+    String method = 'POST',
     required String contentType,
     required int length,
     required Stream<List<int>> Function() open,
   }) => _sendAuthenticated(
-    () => _FileRequest(_url(path), open)
+    () => _FileRequest(method, _url(path), open)
       ..contentLength = length
       ..headers['Content-Type'] = contentType,
     _uploadTimeout,
@@ -161,7 +162,7 @@ class _Unauthorized extends AppException {
 }
 
 class _FileRequest extends http.BaseRequest {
-  _FileRequest(Uri url, this._open) : super('POST', url);
+  _FileRequest(super.method, super.url, this._open);
 
   final Stream<List<int>> Function() _open;
 

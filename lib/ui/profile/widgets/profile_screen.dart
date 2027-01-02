@@ -4,6 +4,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:yarn/routing/app_routes.dart';
 import 'package:yarn/domain/models/profile_stats.dart';
 import 'package:yarn/domain/models/user.dart';
 import 'package:yarn/ui/core/compact_count.dart';
@@ -260,7 +261,8 @@ class _Header extends StatelessWidget {
             ),
           ),
           TextButton(
-            onPressed: () {},
+            onPressed: () =>
+                unawaited(Navigator.of(context).push(AppRoutes.editProfile())),
             style: TextButton.styleFrom(
               backgroundColor: YarnColors.soft,
               foregroundColor: YarnColors.ink,

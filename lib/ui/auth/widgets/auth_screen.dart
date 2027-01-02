@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:yarn/ui/core/profile_rules.dart';
 import 'package:yarn/ui/auth/view_models/auth_view_model.dart';
 import 'package:yarn/ui/core/theme.dart';
 import 'package:yarn/ui/core/widgets/app_text_field.dart';
@@ -93,7 +94,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           TextFormField(
                             controller: _name,
                             decoration: appFieldDecoration('Name'),
-                            validator: AuthViewModel.checkName,
+                            validator: checkName,
                             textCapitalization: .words,
                             textInputAction: .next,
                             autofillHints: const [AutofillHints.name],
@@ -104,7 +105,7 @@ class _AuthScreenState extends State<AuthScreen> {
                             controller: _handle,
                             decoration: appFieldDecoration('Handle')
                                 .copyWith(prefixText: '@'),
-                            validator: AuthViewModel.checkHandle,
+                            validator: checkHandle,
                             autocorrect: false,
                             textInputAction: .next,
                             autofillHints: const [AutofillHints.newUsername],

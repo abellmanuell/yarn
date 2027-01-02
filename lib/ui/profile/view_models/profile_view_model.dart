@@ -23,10 +23,12 @@ class ProfileViewModel extends ChangeNotifier {
   }) : _lists = {
          .posts: PostList(postRepository, PostSource.mine),
          .mentions: PostList(postRepository, PostSource.mentions),
-       } {
+       },
+       _shownUser = _users.currentUser {
     for (final list in _lists.values) {
       list.addListener(notifyListeners);
     }
+    _users.addListener(_usersChanged);
     unawaited(posts.load());
     unawaited(_loadStats());
   }
@@ -36,6 +38,7 @@ class ProfileViewModel extends ChangeNotifier {
   final UserRepository _users;
   final Map<ProfileTab, PostList> _lists;
 
+  User _shownUser;
   ProfileTab _tab = .posts;
   ProfileStats? _stats;
   bool _disposed = false;
@@ -59,6 +62,16 @@ class ProfileViewModel extends ChangeNotifier {
 
   Future<void> signOut() => _auth.signOut();
 
+  void _usersChanged() {
+    if (identical(user, _shownUser)) return;
+    // Their own posts show their new name and photo.
+    _shownUser = user;
+    notifyListeners();
+    for (final list in _lists.values) {
+      unawaited(list.reload());
+    }
+  }
+
   Future<void> _loadStats() async {
     try {
       final stats = await _users.fetchStats();
@@ -73,6 +86,7 @@ class ProfileViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _users.removeListener(_usersChanged);
     for (final list in _lists.values) {
       list.dispose();
     }

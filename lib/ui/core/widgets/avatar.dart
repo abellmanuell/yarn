@@ -15,22 +15,23 @@ class Avatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final source = this.source;
+    final placeholder = ColoredBox(
+      color: YarnColors.brandTint,
+      child: Icon(
+        CupertinoIcons.person_fill,
+        size: size * 0.55,
+        color: YarnColors.accent,
+      ),
+    );
     return Container(
       width: size,
       height: size,
       padding: .all(ring),
       decoration: const BoxDecoration(color: Colors.white, shape: .circle),
       child: ClipOval(
-        child: source != null
-            ? AppImage(source)
-            : ColoredBox(
-                color: YarnColors.brandTint,
-                child: Icon(
-                  CupertinoIcons.person_fill,
-                  size: size * 0.55,
-                  color: YarnColors.accent,
-                ),
-              ),
+        child: source == null
+            ? placeholder
+            : AppImage(source, fallback: placeholder),
       ),
     );
   }

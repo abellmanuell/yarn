@@ -6,10 +6,13 @@ bool isRemote(String source) => source.startsWith(RegExp('https?://'));
 
 /// A photo from a URL or asset path, filling its space.
 class AppImage extends StatelessWidget {
-  const AppImage(this.source, {super.key, this.semanticLabel});
+  const AppImage(this.source, {super.key, this.semanticLabel, this.fallback});
 
   final String source;
   final String? semanticLabel;
+
+  /// Shown if the photo can't be loaded.
+  final Widget? fallback;
 
   @override
   Widget build(BuildContext context) {
@@ -38,12 +41,14 @@ class AppImage extends StatelessWidget {
         color: YarnColors.soft,
         child: frame == null ? const SizedBox.expand() : child,
       ),
-      errorBuilder: (_, _, _) => const ColoredBox(
-        color: YarnColors.soft,
-        child: Center(
-          child: Icon(CupertinoIcons.photo, color: YarnColors.muted),
-        ),
-      ),
+      errorBuilder: (_, _, _) =>
+          fallback ??
+          const ColoredBox(
+            color: YarnColors.soft,
+            child: Center(
+              child: Icon(CupertinoIcons.photo, color: YarnColors.muted),
+            ),
+          ),
     );
   }
 }

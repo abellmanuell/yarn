@@ -18,11 +18,12 @@ class HomeViewModel extends ChangeNotifier {
   }) : _lists = {
          .discover: PostList(postRepository, PostSource.discover),
          .following: PostList(postRepository, PostSource.following),
-       } {
+       },
+       _shownUser = _users.currentUser {
     for (final list in _lists.values) {
       list.addListener(notifyListeners);
     }
-    _users.addListener(_followsChanged);
+    _users.addListener(_usersChanged);
     unawaited(posts.load());
   }
 
@@ -30,6 +31,7 @@ class HomeViewModel extends ChangeNotifier {
   final UserRepository _users;
   final Map<Feed, PostList> _lists;
 
+  User _shownUser;
   Feed _feed = .discover;
 
   Feed get feed => _feed;
@@ -51,11 +53,23 @@ class HomeViewModel extends ChangeNotifier {
     unawaited(posts.refresh());
   }
 
-  void _followsChanged() => unawaited(_lists[Feed.following]!.refresh());
+  void _usersChanged() {
+    if (identical(currentUser, _shownUser)) {
+      // They followed or unfollowed someone.
+      unawaited(_lists[Feed.following]!.reload());
+      return;
+    }
+    // Their own posts show their new name and photo.
+    _shownUser = currentUser;
+    notifyListeners();
+    for (final list in _lists.values) {
+      unawaited(list.reload());
+    }
+  }
 
   @override
   void dispose() {
-    _users.removeListener(_followsChanged);
+    _users.removeListener(_usersChanged);
     for (final list in _lists.values) {
       list.dispose();
     }

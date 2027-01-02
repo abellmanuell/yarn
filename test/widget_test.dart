@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yarn/ui/home/widgets/home_screen.dart';
 import 'package:yarn/ui/post/widgets/post_details_screen.dart';
+import 'package:yarn/ui/core/widgets/avatar.dart';
+import 'package:yarn/ui/profile/widgets/edit_profile_screen.dart';
 import 'package:yarn/ui/profile/widgets/profile_screen.dart';
 import 'package:yarn/ui/post/widgets/comments.dart';
 import 'package:yarn/ui/post/widgets/post_card.dart';
@@ -378,6 +380,59 @@ void main() {
     expect(posts.uploads, hasLength(2));
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(inFirstCard(find.text('First light')), findsOneWidget);
+  });
+
+  testWidgets('edits the profile, which shows everywhere', (tester) async {
+    usePhone(tester);
+    await pumpYarn(
+      tester,
+      mediaPicker: const FakeMediaPicker([
+        AssetMedia('assets/images/skater.jpg'),
+      ]),
+    );
+    await openProfile(tester);
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+    final fields = find.byType(TextFormField);
+    Future<void> save() async {
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+    }
+
+    await tester.enterText(fields.first, ' ');
+    await save();
+    expect(find.text('Enter your name'), findsOneWidget);
+
+    await tester.enterText(fields.first, 'Darlene Bee');
+    await tester.enterText(fields.last, 'taken');
+    await tester.tap(find.text('Change photo'));
+    await tester.pumpAndSettle();
+    await save();
+    expect(find.text('That handle is taken'), findsOneWidget);
+
+    await tester.enterText(fields.last, 'Dar_Bee');
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await save();
+    expect(find.byType(EditProfileScreen), findsNothing);
+    expect(find.text('Darlene Bee'), findsOneWidget);
+    expect(find.text('@dar_bee'), findsOneWidget);
+
+    Finder photo(String asset) => find.byWidgetPredicate(
+      (widget) => widget is Avatar && widget.source == asset,
+    );
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(photo('assets/images/skater.jpg'), findsWidgets);
+
+    await openProfile(tester);
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove photo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add a photo'), findsOneWidget);
+    await save();
+    expect(photo('assets/images/skater.jpg'), findsNothing);
   });
 
   for (final (width, scale) in [(320.0, 1.0), (320.0, 1.5), (393.0, 1.5)]) {

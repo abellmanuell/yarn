@@ -90,6 +90,13 @@ class AuthRepositoryRemote extends AuthRepository {
     }
   }
 
+  /// Keeps the saved session up to date after [user] edits their profile.
+  void rememberUser(User user) {
+    if (user.id != _user?.id) return;
+    _user = user;
+    unawaited(_save());
+  }
+
   void _tokensChanged() => unawaited(_api.tokens == null ? _end() : _save());
 
   Future<void> _end() async {

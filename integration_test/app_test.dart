@@ -5,6 +5,8 @@ import 'package:video_player/video_player.dart';
 import 'package:yarn/config/dependencies.dart';
 import 'package:yarn/data/services/session_store.dart';
 import 'package:yarn/main.dart';
+import 'package:yarn/ui/core/widgets/app_image.dart';
+import 'package:yarn/ui/core/widgets/avatar.dart';
 import 'package:yarn/ui/home/widgets/home_screen.dart';
 import 'package:yarn/ui/post/widgets/comments.dart';
 import 'package:yarn/ui/post/widgets/post_card.dart';
@@ -42,7 +44,7 @@ void main() {
     );
   }
 
-  testWidgets('sign up, post, react, comment, restart and sign out', (
+  testWidgets('sign up, post, react, comment, restart, edit and sign out', (
     tester,
   ) async {
     final handle = 'e2e_${DateTime.now().millisecondsSinceEpoch}';
@@ -101,6 +103,23 @@ void main() {
     await waitFor(tester, find.text('Mention'));
     await tester.tap(find.text('Mention'));
     await waitFor(tester, find.text(text, findRichText: true).hitTestable());
+
+    await tester.tap(find.text('Edit'));
+    await waitFor(tester, find.text('Edit profile'));
+    await tester.enterText(find.byType(TextFormField).first, 'Ama Owusu');
+    await tester.enterText(find.byType(TextFormField).last, '${handle}_2');
+    await tester.tap(find.text('Add a photo'));
+    await waitFor(tester, find.text('Change photo'));
+    await tester.tap(find.text('Save'));
+    await waitFor(tester, find.text('Ama Owusu'));
+    expect(find.text('@${handle}_2'), findsOneWidget);
+    await waitFor(
+      tester,
+      find.byWidgetPredicate(
+        (widget) => widget is Avatar && isRemote(widget.source ?? ''),
+      ),
+    );
+
     await tester.tap(find.byTooltip('Menu'));
     await waitFor(tester, find.text('Sign out'));
     await tester.tap(find.text('Sign out'));
