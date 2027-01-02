@@ -2,11 +2,12 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yarn/ui/core/theme.dart';
 
-/// Floating navigation pill with a separate create button. Only Home exists so
-/// far, so the other destinations do nothing.
+/// Floating navigation pill with a separate create button. Video and
+/// Add friend don't exist yet, so they do nothing.
 class YarnNavBar extends StatelessWidget {
-  const YarnNavBar({super.key, required this.onCreate});
+  const YarnNavBar({super.key, required this.onSearch, required this.onCreate});
 
+  final VoidCallback onSearch;
   final VoidCallback onCreate;
 
   static const height = 64.0;
@@ -35,7 +36,7 @@ class YarnNavBar extends StatelessWidget {
                   mainAxisAlignment: .spaceEvenly,
                   children: [
                     _item(Icons.home_rounded, 'Home', selected: true),
-                    _item(CupertinoIcons.search, 'Search'),
+                    _item(CupertinoIcons.search, 'Search', onPressed: onSearch),
                     _item(CupertinoIcons.videocam, 'Video'),
                     _item(CupertinoIcons.person_add, 'Add friend'),
                   ],
@@ -62,7 +63,12 @@ class YarnNavBar extends StatelessWidget {
     );
   }
 
-  Widget _item(IconData icon, String label, {bool selected = false}) {
+  Widget _item(
+    IconData icon,
+    String label, {
+    bool selected = false,
+    VoidCallback? onPressed,
+  }) {
     return Semantics(
       selected: selected,
       child: Stack(
@@ -70,7 +76,7 @@ class YarnNavBar extends StatelessWidget {
         children: [
           IconButton(
             tooltip: label,
-            onPressed: () {},
+            onPressed: onPressed ?? () {},
             icon: Icon(
               icon,
               size: 25,

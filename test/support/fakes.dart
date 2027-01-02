@@ -2,18 +2,22 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yarn/config/dependencies.dart';
 import 'package:yarn/data/repositories/auth_repository.dart';
+import 'package:yarn/data/repositories/message_repository.dart';
 import 'package:yarn/data/repositories/post_repository.dart';
 import 'package:yarn/data/repositories/user_repository.dart';
 import 'package:yarn/data/services/media_picker_service.dart';
 import 'package:yarn/data/services/sample_data.dart' as sample;
 import 'package:yarn/domain/app_exception.dart';
 import 'package:yarn/domain/models/comment.dart';
+import 'package:yarn/domain/models/conversation.dart';
+import 'package:yarn/domain/models/message.dart';
 import 'package:yarn/domain/models/page.dart';
 import 'package:yarn/domain/models/picked_media.dart';
 import 'package:yarn/domain/models/post.dart';
 import 'package:yarn/domain/models/post_source.dart';
 import 'package:yarn/domain/models/profile_stats.dart';
 import 'package:yarn/domain/models/user.dart';
+import 'package:yarn/domain/models/user_profile.dart';
 import 'package:yarn/main.dart';
 
 import 'sample_posts.dart';
@@ -23,6 +27,7 @@ Future<void> pumpYarn(
   WidgetTester tester, {
   FakeAuthRepository? auth,
   FakePostRepository? posts,
+  FakeMessageRepository? messages,
   MediaPickerService mediaPicker = const FakeMediaPicker([]),
 }) async {
   await tester.pumpWidget(
@@ -31,6 +36,7 @@ Future<void> pumpYarn(
         auth: auth ?? FakeAuthRepository(user: sample.currentUser),
         users: FakeUserRepository.new,
         posts: (_) => posts ?? FakePostRepository(),
+        messages: (_) => messages ?? FakeMessageRepository(),
         mediaPicker: mediaPicker,
       ),
     ),
@@ -119,6 +125,28 @@ class FakeUserRepository extends UserRepository {
   }
 
   final _following = <String>{};
+  final searches = <String>[];
+
+  @override
+  Future<List<User>> search(String text) async {
+    searches.add(text);
+    final wanted = text.toLowerCase();
+    return [
+      for (final user in const [sample.nilesh, sample.amara, sample.kofi])
+        if ('${user.name} ${user.handle}'.toLowerCase().contains(wanted)) user,
+    ];
+  }
+
+  @override
+  Future<UserProfile> fetchProfile(User user) async => UserProfile(
+    user: user,
+    stats: ProfileStats(
+      posts: 12,
+      followers: _following.contains(user.id) ? 41 : 40,
+      following: 7,
+    ),
+    followedByMe: _following.contains(user.id),
+  );
 
   @override
   Future<ProfileStats> fetchStats() async =>
@@ -155,11 +183,34 @@ class FakePostRepository extends PostRepository {
   Future<Page<Post>> fetchPosts(PostSource source, {String? cursor}) async {
     _connect();
     return Page(switch (source) {
-      .discover => [..._created, ...discoverPosts],
-      .following => followingPosts,
-      .mine => profilePosts,
-      .mentions => profileMentions,
+      DiscoverPosts() => [..._created, ...discoverPosts],
+      FollowingPosts() => followingPosts,
+      MyPosts() => profilePosts,
+      MyMentions() => profileMentions,
+      PostsBy(:final user) => [
+        for (final post in _everything)
+          if (post.author.id == user.id) post,
+      ],
+      PostsMatching(:final text) => [
+        for (final post in _everything)
+          if (post.text.toLowerCase().contains(text.toLowerCase())) post,
+      ],
     });
+  }
+
+  Iterable<Post> get _everything => {
+    for (final post in [..._created, ...discoverPosts, ...followingPosts])
+      post.id: post,
+  }.values;
+
+  @override
+  final deletedIds = <String>{};
+
+  @override
+  Future<void> deletePost(Post post) async {
+    _connect();
+    deletedIds.add(post.id);
+    notifyListeners();
   }
 
   @override
@@ -212,7 +263,6 @@ class FakePostRepository extends PostRepository {
 
   @override
   Future<Post> createPost({
-    required String community,
     required String text,
     required List<String> mediaIds,
   }) async {
@@ -221,12 +271,89 @@ class FakePostRepository extends PostRepository {
     final post = Post(
       id: 'created-${_created.length}',
       author: sample.currentUser,
-      community: community,
       createdAt: DateTime.now(),
       text: text,
     );
     _created.insert(0, post);
     return post;
+  }
+}
+
+class FakeMessageRepository extends MessageRepository {
+  /// By the other person's id, newest first.
+  final _chats = <String, (User, List<Message>)>{};
+  final _unread = <String, int>{};
+  int _nextId = 0;
+
+  /// While true, every request fails.
+  bool offline = false;
+
+  @override
+  int unreadCount = 0;
+
+  Message _add(User user, String senderId, String text) {
+    final message = Message(
+      id: 'message-${_nextId++}',
+      senderId: senderId,
+      createdAt: DateTime.now(),
+      text: text,
+    );
+    _chats.putIfAbsent(user.id, () => (user, [])).$2.insert(0, message);
+    return message;
+  }
+
+  /// Something arrives from [user].
+  void receive(User user, String text) {
+    _add(user, user.id, text);
+    _unread.update(user.id, (count) => count + 1, ifAbsent: () => 1);
+  }
+
+  void _connect() {
+    if (offline) throw const AppException.offline();
+  }
+
+  @override
+  Future<void> refreshUnreadCount() async {
+    _connect();
+    final count = _unread.values.fold(0, (sum, count) => sum + count);
+    if (count == unreadCount) return;
+    unreadCount = count;
+    notifyListeners();
+  }
+
+  @override
+  Future<Page<Conversation>> fetchConversations({String? cursor}) async {
+    await refreshUnreadCount();
+    return Page(
+      [
+        for (final (user, messages) in _chats.values)
+          Conversation(
+            user: user,
+            lastMessage: messages.first,
+            unreadCount: _unread[user.id] ?? 0,
+          ),
+      ]..sort(
+        (a, b) => b.lastMessage.createdAt.compareTo(a.lastMessage.createdAt),
+      ),
+    );
+  }
+
+  @override
+  Future<Page<Message>> fetchMessages(User user, {String? cursor}) async {
+    _connect();
+    return Page([...?_chats[user.id]?.$2]);
+  }
+
+  @override
+  Future<Message> send(User user, String text) async {
+    _connect();
+    return _add(user, sample.currentUser.id, text);
+  }
+
+  @override
+  Future<void> markRead(User user) async {
+    _connect();
+    _unread.remove(user.id);
   }
 }
 

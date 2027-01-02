@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:yarn/data/repositories/auth_repository_remote.dart';
+import 'package:yarn/data/repositories/message_repository_remote.dart';
 import 'package:yarn/data/repositories/post_repository_remote.dart';
 import 'package:yarn/data/repositories/user_repository_remote.dart';
 import 'package:yarn/data/services/api_json.dart';
@@ -12,6 +13,8 @@ import 'package:yarn/data/services/session_store.dart';
 import 'package:yarn/domain/app_exception.dart';
 import 'package:yarn/domain/models/media.dart';
 import 'package:yarn/domain/models/picked_media.dart';
+import 'package:yarn/domain/models/post_source.dart';
+import 'package:yarn/ui/post/view_models/post_list.dart';
 
 import '../support/fake_server.dart';
 
@@ -100,6 +103,167 @@ void main() {
     await expectLater(change, throwsA(isA<AppException>()));
     expect(posts.latest(post).myReaction, '🔥');
     expect(posts.latest(post).reactionCount, 5);
+  });
+
+  test('deleted posts leave every list, even one still loading', () async {
+    var deleteStatus = 500;
+    Completer<void>? hold;
+    final queries = <String>[];
+    final posts = repository((request) async {
+      if (request.method == 'DELETE') {
+        return deleteStatus == 204
+            ? http.Response('', 204)
+            : errorResponse(
+                deleteStatus,
+                deleteStatus == 404 ? 'NOT_FOUND' : 'X',
+              );
+      }
+      queries.add(request.url.query);
+      await hold?.future;
+      return request.url.query.contains('cursor')
+          ? jsonResponse({
+              'posts': [postJson('p3')],
+              'nextCursor': null,
+            })
+          : jsonResponse({
+              'posts': [postJson('p1'), postJson('p2')],
+              'nextCursor': 'next',
+            });
+    });
+    final list = PostList(posts, PostSource.discover);
+    addTearDown(list.dispose);
+    List<String> ids() => [for (final post in list.posts) post.id];
+    await list.load();
+    final [first, second] = list.posts;
+
+    await expectLater(posts.deletePost(first), throwsA(isA<AppException>()));
+    expect(ids(), ['p1', 'p2']);
+
+    deleteStatus = 204;
+    hold = Completer();
+    final refresh = list.refresh();
+    await pumpEventQueue();
+    await posts.deletePost(first);
+    expect(ids(), ['p2']);
+    hold.complete();
+    await refresh;
+    expect(ids(), ['p2']);
+
+    // Gone already counts as deleted. An emptied list fetches more.
+    deleteStatus = 404;
+    await posts.deletePost(second);
+    await pumpEventQueue();
+    expect(ids(), ['p3']);
+    expect(queries.last, contains('cursor=next'));
+  });
+
+  test('trying again repeats the refresh that failed', () async {
+    var offline = false;
+    final queries = <String>[];
+    final posts = repository((request) async {
+      queries.add(request.url.query);
+      if (offline) throw http.ClientException('offline');
+      return jsonResponse({
+        'posts': [postJson('p1')],
+        'nextCursor': 'next',
+      });
+    });
+    final list = PostList(posts, PostSource.discover);
+    addTearDown(list.dispose);
+    await list.load();
+    offline = true;
+    await list.refresh();
+    expect(list.error, isNotNull);
+    offline = false;
+    await list.retry();
+    expect(queries.last, 'feed=discover');
+    expect(list.posts, hasLength(1));
+  });
+
+  test('searches, and leaves the community out of new posts', () async {
+    final requests = <http.Request>[];
+    Future<http.Response> server(http.Request request) async {
+      requests.add(request);
+      if (request.method == 'POST') {
+        return jsonResponse({'post': postJson('p1')}, status: 201);
+      }
+      return jsonResponse({
+        'users': [userJson],
+        'posts': <Json>[],
+        'nextCursor': null,
+      });
+    }
+
+    final posts = repository(server);
+    final users = UserRepositoryRemote(
+      api: apiClient(server),
+      currentUser: userFromJson(userJson),
+      onUserChanged: (_) {},
+    );
+    addTearDown(users.dispose);
+
+    expect((await users.search('@am & co')).single.handle, '@ama');
+    await posts.fetchPosts(const PostsMatching('a b'));
+    await posts.fetchPosts(PostsBy(userFromJson(userJson)));
+    await posts.createPost(text: 'Hi', mediaIds: []);
+    expect(requests[0].url.queryParameters, {'search': '@am & co'});
+    expect(requests[1].url.queryParameters, {'search': 'a b'});
+    expect(requests[2].url.queryParameters, {'author': 'ama'});
+    expect(requests[3].body, '{"text":"Hi","mediaIds":[]}');
+  });
+
+  test('messages: reads the inbox, and tells when the count changes', () async {
+    var unread = 2;
+    final sent = <String>[];
+    const messageJson = {
+      'id': 'm1',
+      'senderId': 'u1',
+      'text': 'Hey',
+      'createdAt': '2027-01-01T23:00:55.254Z',
+    };
+    final messages = MessageRepositoryRemote(
+      api: apiClient((request) async {
+        sent.add('${request.method} ${request.url.path} ${request.body}');
+        return switch (request.method) {
+          'POST' => jsonResponse({'message': messageJson}, status: 201),
+          'PUT' => http.Response('', 204),
+          _ when request.url.path.endsWith('/messages') => jsonResponse({
+            'conversations': [
+              {'user': userJson, 'lastMessage': messageJson, 'unreadCount': 2},
+            ],
+            'nextCursor': null,
+            'unreadCount': unread,
+          }),
+          _ => jsonResponse({
+            'messages': [messageJson],
+            'nextCursor': 'next',
+          }),
+        };
+      }),
+    );
+    addTearDown(messages.dispose);
+    var notified = 0;
+    messages.addListener(() => notified++);
+
+    final inbox = await messages.fetchConversations();
+    expect(inbox.items.single.user.handle, '@ama');
+    expect(inbox.items.single.unreadCount, 2);
+    expect(messages.unreadCount, 2);
+    await messages.refreshUnreadCount();
+    expect(notified, 1);
+    unread = 0;
+    await messages.refreshUnreadCount();
+    expect(notified, 2);
+
+    final user = inbox.items.single.user;
+    expect((await messages.fetchMessages(user)).nextCursor, 'next');
+    sent.clear();
+    expect((await messages.send(user, 'Hey')).text, 'Hey');
+    await messages.markRead(user);
+    expect(sent, [
+      'POST /api/v1/messages/u1 {"text":"Hey"}',
+      'PUT /api/v1/messages/u1/read ',
+    ]);
   });
 
   group('session', () {

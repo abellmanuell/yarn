@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:yarn/data/repositories/message_repository.dart';
 import 'package:yarn/data/repositories/post_repository.dart';
 import 'package:yarn/data/repositories/story_repository.dart';
 import 'package:yarn/data/repositories/user_repository.dart';
+import 'package:yarn/domain/app_exception.dart';
 import 'package:yarn/domain/models/feed.dart';
 import 'package:yarn/domain/models/post_source.dart';
 import 'package:yarn/domain/models/story.dart';
@@ -15,6 +17,7 @@ class HomeViewModel extends ChangeNotifier {
     required PostRepository postRepository,
     required this._stories,
     required this._users,
+    required this._messages,
   }) : _lists = {
          .discover: PostList(postRepository, PostSource.discover),
          .following: PostList(postRepository, PostSource.following),
@@ -24,11 +27,13 @@ class HomeViewModel extends ChangeNotifier {
       list.addListener(notifyListeners);
     }
     _users.addListener(_usersChanged);
+    _messages.addListener(notifyListeners);
     unawaited(posts.load());
   }
 
   final StoryRepository _stories;
   final UserRepository _users;
+  final MessageRepository _messages;
   final Map<Feed, PostList> _lists;
 
   User _shownUser;
@@ -37,6 +42,7 @@ class HomeViewModel extends ChangeNotifier {
   Feed get feed => _feed;
   User get currentUser => _users.currentUser;
   PostList get posts => _lists[_feed]!;
+  int get unreadMessages => _messages.unreadCount;
   List<Story> get stories => _stories.feedStories(_feed);
 
   void selectFeed(Feed feed) {
@@ -51,6 +57,14 @@ class HomeViewModel extends ChangeNotifier {
     _feed = .discover;
     notifyListeners();
     unawaited(posts.refresh());
+  }
+
+  Future<void> refreshUnreadMessages() async {
+    try {
+      await _messages.refreshUnreadCount();
+    } on AppException {
+      // The old count stays.
+    }
   }
 
   void _usersChanged() {
@@ -70,6 +84,7 @@ class HomeViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _users.removeListener(_usersChanged);
+    _messages.removeListener(notifyListeners);
     for (final list in _lists.values) {
       list.dispose();
     }

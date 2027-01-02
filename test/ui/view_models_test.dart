@@ -15,14 +15,17 @@ void main() {
   const stories = StoryRepositoryLocal();
   late FakePostRepository posts;
   late FakeUserRepository users;
+  late FakeMessageRepository messages;
 
   setUp(() {
     posts = FakePostRepository();
     users = FakeUserRepository(currentUser);
+    messages = FakeMessageRepository();
   });
   tearDown(() {
     posts.dispose();
     users.dispose();
+    messages.dispose();
   });
 
   PostViewModel postViewModel() => PostViewModel(
@@ -37,6 +40,7 @@ void main() {
       postRepository: posts,
       stories: stories,
       users: users,
+      messages: messages,
     );
     addTearDown(home.dispose);
     expect(home.posts.loading, isTrue);

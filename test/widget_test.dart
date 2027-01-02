@@ -1,7 +1,15 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yarn/data/services/sample_data.dart' as sample;
+import 'package:yarn/ui/core/widgets/confirm_dialog.dart';
+import 'package:yarn/ui/core/widgets/user_tile.dart';
 import 'package:yarn/ui/home/widgets/home_screen.dart';
+import 'package:yarn/ui/messages/widgets/chat_screen.dart';
+import 'package:yarn/ui/messages/widgets/unread_badge.dart';
+import 'package:yarn/ui/profile/widgets/user_profile_screen.dart';
 import 'package:yarn/ui/post/widgets/post_details_screen.dart';
 import 'package:yarn/ui/core/widgets/avatar.dart';
 import 'package:yarn/ui/profile/widgets/edit_profile_screen.dart';
@@ -357,10 +365,9 @@ void main() {
     final post = find.widgetWithText(FilledButton, 'Post');
     bool enabled() => tester.widget<FilledButton>(post).enabled;
 
-    await tester.enterText(find.byType(TextField).first, 'First light');
-    await tester.pump();
     expect(enabled(), isFalse);
-    await tester.enterText(find.byType(TextField).last, 'streetlab');
+    expect(find.text('Community'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'First light');
     await tester.tap(find.byTooltip('Add photos or videos'));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Remove'), findsNWidgets(2));
@@ -435,11 +442,194 @@ void main() {
     expect(photo('assets/images/skater.jpg'), findsNothing);
   });
 
+  testWidgets('deletes your own post, after asking', (tester) async {
+    usePhone(tester);
+    final posts = FakePostRepository();
+    await pumpYarn(tester, posts: posts);
+    await tester.tap(find.text('Nilesh'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PostDetailsScreen), findsOneWidget);
+    expect(find.byTooltip('Post menu'), findsNothing);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+
+    await openProfile(tester);
+    final text = find.textContaining('New pair');
+    await tester.dragUntilVisible(
+      text,
+      find.byType(ListView).hitTestable().first,
+      const Offset(0, -200),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(text);
+    await tester.pumpAndSettle();
+
+    Future<void> answer(String button) async {
+      await tester.tap(find.byTooltip('Post menu'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete post'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(button));
+      await tester.pumpAndSettle();
+    }
+
+    await answer('Cancel');
+    expect(posts.deletedIds, isEmpty);
+
+    posts.offline = true;
+    await answer('Delete');
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(find.byType(PostDetailsScreen), findsOneWidget);
+
+    posts.offline = false;
+    await answer('Delete');
+    expect(find.byType(PostDetailsScreen), findsNothing);
+    expect(find.byType(ProfileScreen), findsOneWidget);
+    expect(posts.deletedIds, {'new-pair'});
+    expect(text, findsNothing);
+  });
+
+  testWidgets('searches people and posts', (tester) async {
+    usePhone(tester);
+    await pumpYarn(tester);
+    await tester.tap(find.byTooltip('Search'));
+    await tester.pumpAndSettle();
+    expect(find.text('Find your people'), findsOneWidget);
+
+    Future<void> search(String text) async {
+      await tester.enterText(find.byType(TextField), text);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+    }
+
+    await search('nobody');
+    expect(find.text('Nobody found'), findsOneWidget);
+    await search('kof');
+    expect(find.widgetWithText(UserTile, 'Kofi'), findsOneWidget);
+    expect(find.byType(UserTile), findsOneWidget);
+
+    await search('PATAGONIA');
+    await tester.tap(find.text('Posts'));
+    await tester.pumpAndSettle();
+    expect(
+      find.widgetWithText(PostCard, 'Nilesh').hitTestable(),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byTooltip('Clear'));
+    await tester.pumpAndSettle();
+    expect(find.text('Find your people'), findsOneWidget);
+  });
+
+  testWidgets('finds someone, follows them and starts a chat', (tester) async {
+    usePhone(tester);
+    final messages = FakeMessageRepository();
+    await pumpYarn(tester, messages: messages);
+    await tester.tap(find.byTooltip('Search'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'kofi');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(UserTile));
+    await tester.pumpAndSettle();
+    expect(find.byType(UserProfileScreen), findsOneWidget);
+    expect(find.text('40'), findsOneWidget);
+    await tester.tap(find.text('Follow'));
+    await tester.pumpAndSettle();
+    expect(find.text('41'), findsOneWidget);
+
+    await tester.tap(find.text('Message'));
+    await tester.pumpAndSettle();
+    expect(find.text('Say hi to Kofi'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Nice laps');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Send message'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nice laps'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
+
+    messages.offline = true;
+    await tester.enterText(find.byType(TextField), 'Again?');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Send message'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Not sent'), findsOneWidget);
+    messages.offline = false;
+    await tester.tap(find.text('Again?'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Not sent'), findsNothing);
+
+    // A reply arrives by itself.
+    messages.receive(sample.kofi, 'Sunday!');
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(find.text('Sunday!'), findsOneWidget);
+  });
+
+  testWidgets('unread messages are counted until they are read', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final messages = FakeMessageRepository()
+      ..receive(sample.kofi, 'Hey')
+      ..receive(sample.kofi, 'You around?');
+    await pumpYarn(tester, messages: messages);
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('2 unread'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Messages'));
+    await tester.pumpAndSettle();
+    expect(find.text('You around?'), findsOneWidget);
+    await tester.tap(find.text('Kofi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hey'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.byType(UnreadBadge), findsNothing);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(UnreadBadge), findsNothing);
+  });
+
+  testWidgets('an empty inbox leads to a new chat', (tester) async {
+    usePhone(tester);
+    await pumpYarn(tester);
+    await tester.tap(find.byTooltip('Messages'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start a chat'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'amara');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(UserTile));
+    await tester.pumpAndSettle();
+    expect(find.text('Say hi to Amara'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('No messages yet'), findsOneWidget);
+  });
+
+  testWidgets("a post's author opens their profile, or your own", (
+    tester,
+  ) async {
+    usePhone(tester);
+    await pumpYarn(tester);
+    await tester.tap(find.text('Nilesh'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nilesh').hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.byType(UserProfileScreen), findsOneWidget);
+  });
+
   for (final (width, scale) in [(320.0, 1.0), (320.0, 1.5), (393.0, 1.5)]) {
     // Overflow is reported as an exception, which fails the test.
     testWidgets('fits ${width}pt wide at ${scale}x text', (tester) async {
       usePhone(tester, width: width, scale: scale);
-      await pumpYarn(tester);
+      final messages = FakeMessageRepository()
+        ..receive(sample.kofi, 'A long message, to see how it wraps ' * 3);
+      await pumpYarn(tester, messages: messages);
       await tester.drag(find.byType(ListView).first, const Offset(0, -900));
       await tester.pumpAndSettle();
       await tester.drag(find.byType(ListView).first, const Offset(0, 2000));
@@ -455,6 +645,40 @@ void main() {
       await tester.tap(find.byType(PostCard).hitTestable().last);
       await tester.pumpAndSettle();
       expect(find.byType(PostDetailsScreen), findsOneWidget);
+
+      Future<void> backHome() async {
+        while (find.byType(HomeScreen).hitTestable().evaluate().isEmpty) {
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+        }
+      }
+
+      await backHome();
+      for (final page in ['Create post', 'Search', 'Messages']) {
+        await tester.tap(find.byTooltip(page));
+        await tester.pumpAndSettle();
+        await backHome();
+      }
+      await tester.tap(find.byTooltip('Messages'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Kofi'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ChatScreen), findsOneWidget);
+      await tester.tap(find.text('Kofi'));
+      await tester.pumpAndSettle();
+      expect(find.byType(UserProfileScreen), findsOneWidget);
+
+      unawaited(
+        confirmDanger(
+          tester.element(find.byType(UserProfileScreen)),
+          icon: Icons.delete,
+          title: 'Delete this post?',
+          message: "Its photos, videos and comments go too.",
+          action: 'Delete',
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Delete'), findsOneWidget);
     });
   }
 }

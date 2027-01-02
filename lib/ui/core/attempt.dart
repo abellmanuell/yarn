@@ -36,5 +36,5 @@ void _say(ScaffoldMessengerState messenger, String message) {
   if (!messenger.mounted) return;
   messenger
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message), behavior: .floating));
+    ..showSnackBar(SnackBar(content: Text(message)));
 }

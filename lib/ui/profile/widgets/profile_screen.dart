@@ -5,15 +5,15 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:yarn/routing/app_routes.dart';
-import 'package:yarn/domain/models/profile_stats.dart';
 import 'package:yarn/domain/models/user.dart';
-import 'package:yarn/ui/core/compact_count.dart';
 import 'package:yarn/ui/core/theme.dart';
 import 'package:yarn/ui/core/widgets/avatar.dart';
+import 'package:yarn/ui/core/widgets/segmented_tabs.dart';
 import 'package:yarn/ui/core/widgets/story_strip.dart';
 import 'package:yarn/ui/post/widgets/post_card.dart';
 import 'package:yarn/ui/post/widgets/post_list_view.dart';
 import 'package:yarn/ui/profile/view_models/profile_view_model.dart';
+import 'package:yarn/ui/profile/widgets/profile_stats_row.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -49,21 +49,21 @@ class ProfileScreen extends StatelessWidget {
                     _centered(
                       Padding(
                         padding: const .fromLTRB(pageMargin, 8, pageMargin, 20),
-                        child: Row(
-                          children: [
-                            _tab(
-                              viewModel,
-                              .posts,
-                              Icons.window_outlined,
-                              'Post',
+                        child: SegmentedTabs<ProfileTab>(
+                          tabs: const [
+                            (
+                              value: .posts,
+                              icon: Icons.window_outlined,
+                              label: 'Post',
                             ),
-                            _tab(
-                              viewModel,
-                              .mentions,
-                              CupertinoIcons.at,
-                              'Mention',
+                            (
+                              value: .mentions,
+                              icon: CupertinoIcons.at,
+                              label: 'Mention',
                             ),
                           ],
+                          selected: viewModel.tab,
+                          onSelect: viewModel.selectTab,
                         ),
                       ),
                     ),
@@ -95,55 +95,6 @@ class ProfileScreen extends StatelessWidget {
       ),
     );
   }
-
-  Widget _tab(
-    ProfileViewModel viewModel,
-    ProfileTab tab,
-    IconData icon,
-    String label,
-  ) {
-    final selected = tab == viewModel.tab;
-    final color = selected ? YarnColors.ink : YarnColors.muted;
-    return Expanded(
-      child: Semantics(
-        button: true,
-        selected: selected,
-        child: GestureDetector(
-          behavior: .opaque,
-          onTap: () => viewModel.selectTab(tab),
-          child: Container(
-            height: 51,
-            padding: const .symmetric(horizontal: 8),
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(
-                  color: selected ? YarnColors.ink : YarnColors.divider,
-                  width: 1.2,
-                ),
-              ),
-            ),
-            child: FittedBox(
-              fit: .scaleDown,
-              child: Row(
-                children: [
-                  Icon(icon, size: 23, color: color),
-                  const SizedBox(width: 8),
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: .w500,
-                      color: color,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 Widget _centered(Widget child) {
@@ -163,7 +114,6 @@ class _ProfilePanel extends StatelessWidget {
 
   Future<void> _showMenu(BuildContext context) => showModalBottomSheet<void>(
     context: context,
-    backgroundColor: YarnColors.page,
     showDragHandle: true,
     builder: (context) => SafeArea(
       child: ListTile(
@@ -194,7 +144,7 @@ class _ProfilePanel extends StatelessWidget {
               child: Text(
                 user.name,
                 textAlign: .center,
-                style: const TextStyle(fontSize: 24, fontWeight: .w600),
+                style: const TextStyle(fontSize: 24, fontWeight: .w700),
               ),
             ),
             Text(
@@ -202,7 +152,7 @@ class _ProfilePanel extends StatelessWidget {
               style: const TextStyle(fontSize: 16, color: YarnColors.muted),
             ),
             const SizedBox(height: 24),
-            _Stats(viewModel.stats),
+            ProfileStatsRow(viewModel.stats),
             const SizedBox(height: 24),
             StoryStrip(
               stories: viewModel.stories,
@@ -285,54 +235,6 @@ class _Header extends StatelessWidget {
             icon: const Icon(CupertinoIcons.equal, size: 28),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _Stats extends StatelessWidget {
-  const _Stats(this.stats);
-
-  /// Null while loading.
-  final ProfileStats? stats;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const .symmetric(horizontal: pageMargin),
-      padding: const .symmetric(vertical: 14),
-      decoration: const BoxDecoration(
-        border: Border.symmetric(
-          horizontal: BorderSide(color: YarnColors.divider),
-        ),
-      ),
-      child: Row(
-        children: [
-          _stat(stats?.posts, 'Post'),
-          _stat(stats?.followers, 'Follower'),
-          _stat(stats?.following, 'Following'),
-        ],
-      ),
-    );
-  }
-
-  Widget _stat(int? value, String label) {
-    return Expanded(
-      child: FittedBox(
-        fit: .scaleDown,
-        child: Column(
-          children: [
-            Text(
-              value == null ? '–' : compactCount(value),
-              style: const TextStyle(fontSize: 20, fontWeight: .w600),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              style: const TextStyle(fontSize: 14, color: YarnColors.muted),
-            ),
-          ],
-        ),
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'package:yarn/data/repositories/post_repository.dart';
 import 'package:yarn/data/services/api_client.dart';
 import 'package:yarn/data/services/api_json.dart';
+import 'package:yarn/domain/app_exception.dart';
 import 'package:yarn/domain/models/comment.dart';
 import 'package:yarn/domain/models/page.dart';
 import 'package:yarn/domain/models/picked_media.dart';
@@ -16,6 +17,7 @@ class PostRepositoryRemote extends PostRepository {
   /// Asked each time, since their handle can change.
   final User Function() _currentUser;
   final _latest = <String, Post>{};
+  final _deletedIds = <String>{};
 
   /// Changes being sent: what the user wants now, and when it's settled.
   final _wanted = <String, Object?>{};
@@ -28,10 +30,12 @@ class PostRepositoryRemote extends PostRepository {
       '/posts',
       query: {
         ...switch (source) {
-          .discover => {'feed': 'discover'},
-          .following => {'feed': 'following'},
-          .mine => {'author': bareHandle(_currentUser())},
-          .mentions => {'mentioning': bareHandle(_currentUser())},
+          DiscoverPosts() => {'feed': 'discover'},
+          FollowingPosts() => {'feed': 'following'},
+          MyPosts() => {'author': bareHandle(_currentUser())},
+          MyMentions() => {'mentioning': bareHandle(_currentUser())},
+          PostsBy(:final user) => {'author': bareHandle(user)},
+          PostsMatching(:final text) => {'search': text},
         },
         'cursor': ?cursor,
       },
@@ -46,6 +50,21 @@ class PostRepositoryRemote extends PostRepository {
 
   @override
   Post latest(Post post) => _latest[post.id] ?? post;
+
+  @override
+  Set<String> get deletedIds => _deletedIds;
+
+  @override
+  Future<void> deletePost(Post post) async {
+    try {
+      await _api.send('DELETE', '/posts/${post.id}');
+    } on AppException catch (error) {
+      // Already deleted, perhaps on another device.
+      if (error.code != 'NOT_FOUND') rethrow;
+    }
+    _deletedIds.add(post.id);
+    notifyListeners();
+  }
 
   @override
   Future<void> setReaction(Post post, String? emoji) {
@@ -109,14 +128,13 @@ class PostRepositoryRemote extends PostRepository {
 
   @override
   Future<Post> createPost({
-    required String community,
     required String text,
     required List<String> mediaIds,
   }) async {
     final json = await _api.send(
       'POST',
       '/posts',
-      body: {'community': community, 'text': text, 'mediaIds': mediaIds},
+      body: {'text': text, 'mediaIds': mediaIds},
     );
     final post = postFromJson(json['post'] as Json);
     _update(post);

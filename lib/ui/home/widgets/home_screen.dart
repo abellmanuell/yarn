@@ -9,7 +9,10 @@ import 'package:yarn/domain/models/user.dart';
 import 'package:yarn/routing/app_routes.dart';
 import 'package:yarn/ui/core/theme.dart';
 import 'package:yarn/ui/core/widgets/avatar.dart';
+import 'package:yarn/ui/core/widgets/poll_while_visible.dart';
+import 'package:yarn/ui/core/widgets/soft_icon_button.dart';
 import 'package:yarn/ui/core/widgets/story_strip.dart';
+import 'package:yarn/ui/messages/widgets/unread_badge.dart';
 import 'package:yarn/ui/home/view_models/home_view_model.dart';
 import 'package:yarn/ui/home/widgets/yarn_nav_bar.dart';
 import 'package:yarn/ui/post/widgets/post_card.dart';
@@ -38,81 +41,91 @@ class HomeScreen extends StatelessWidget {
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: maxContentWidth),
-              child: Stack(
-                children: [
-                  PostListLoader(
-                    list: viewModel.posts,
-                    onRefresh: viewModel.posts.refresh,
-                    child: ListView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: .only(
-                        top: 12,
-                        bottom: navBottom + YarnNavBar.height + 16,
-                      ),
-                      children: [
-                        _Header(user: viewModel.currentUser),
-                        const SizedBox(height: 20),
-                        _FeedTabs(
-                          selected: viewModel.feed,
-                          onSelect: viewModel.selectFeed,
+              child: PollWhileVisible(
+                interval: const Duration(seconds: 20),
+                onPoll: viewModel.refreshUnreadMessages,
+                child: Stack(
+                  children: [
+                    PostListLoader(
+                      list: viewModel.posts,
+                      onRefresh: viewModel.posts.refresh,
+                      child: ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: .only(
+                          top: 12,
+                          bottom: navBottom + YarnNavBar.height + 16,
                         ),
-                        const SizedBox(height: 4),
-                        StoryStrip(
-                          // Start each feed's stories from the beginning.
-                          key: ValueKey(viewModel.feed),
-                          stories: viewModel.stories,
-                          user: viewModel.currentUser,
-                          addLabel: 'Your Story',
-                        ),
-                        const SizedBox(height: 18),
-                        const _PostsHeading(),
-                        const SizedBox(height: 4),
-                        for (final post in viewModel.posts.posts)
-                          Padding(
-                            padding: const .fromLTRB(10, 0, 10, 8),
-                            child: PostCard(post),
+                        children: [
+                          _Header(
+                            user: viewModel.currentUser,
+                            unreadMessages: viewModel.unreadMessages,
                           ),
-                        PostListStatus(
-                          viewModel.posts,
-                          emptyText: switch (viewModel.feed) {
-                            .discover => 'No posts yet. Write the first one!',
-                            .following =>
-                              'Posts from people you follow appear here. Open a '
-                                  'post in Discover to follow its author.',
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    height: navBottom + YarnNavBar.height,
-                    child: IgnorePointer(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: .topCenter,
-                            end: .bottomCenter,
-                            colors: [
-                              YarnColors.page.withValues(alpha: 0),
-                              YarnColors.page,
-                            ],
+                          const SizedBox(height: 20),
+                          _FeedTabs(
+                            selected: viewModel.feed,
+                            onSelect: viewModel.selectFeed,
                           ),
-                        ),
+                          const SizedBox(height: 4),
+                          StoryStrip(
+                            // Start each feed's stories from the beginning.
+                            key: ValueKey(viewModel.feed),
+                            stories: viewModel.stories,
+                            user: viewModel.currentUser,
+                            addLabel: 'Your Story',
+                          ),
+                          const SizedBox(height: 18),
+                          const _PostsHeading(),
+                          const SizedBox(height: 4),
+                          for (final post in viewModel.posts.posts)
+                            Padding(
+                              padding: const .fromLTRB(10, 0, 10, 8),
+                              child: PostCard(post),
+                            ),
+                          PostListStatus(
+                            viewModel.posts,
+                            emptyText: switch (viewModel.feed) {
+                              .discover => 'No posts yet. Write the first one!',
+                              .following =>
+                                'Posts from people you follow appear here. Open a '
+                                    'post in Discover to follow its author.',
+                            },
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                  Positioned(
-                    left: 21,
-                    right: 21,
-                    bottom: navBottom,
-                    child: YarnNavBar(
-                      onCreate: () => unawaited(_createPost(context)),
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      height: navBottom + YarnNavBar.height,
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: .topCenter,
+                              end: .bottomCenter,
+                              colors: [
+                                YarnColors.page.withValues(alpha: 0),
+                                YarnColors.page,
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                    Positioned(
+                      left: 21,
+                      right: 21,
+                      bottom: navBottom,
+                      child: YarnNavBar(
+                        onSearch: () => unawaited(
+                          Navigator.of(context).push(AppRoutes.search()),
+                        ),
+                        onCreate: () => unawaited(_createPost(context)),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -152,15 +165,16 @@ class _FeedTabs extends StatelessWidget {
                   child: Center(
                     widthFactor: 1,
                     heightFactor: 1,
-                    child: Text(
-                      _label(feed),
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: .w600,
+                    child: AnimatedDefaultTextStyle(
+                      duration: quick,
+                      style: DefaultTextStyle.of(context).style.copyWith(
+                        fontSize: 20,
+                        fontWeight: .w700,
                         color: feed == selected
                             ? YarnColors.ink
                             : YarnColors.muted,
                       ),
+                      child: Text(_label(feed)),
                     ),
                   ),
                 ),
@@ -173,9 +187,10 @@ class _FeedTabs extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.user});
+  const _Header({required this.user, required this.unreadMessages});
 
   final User user;
+  final int unreadMessages;
 
   @override
   Widget build(BuildContext context) {
@@ -209,16 +224,23 @@ class _Header extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          IconButton(
-            tooltip: 'Messages',
-            onPressed: () {},
-            style: IconButton.styleFrom(
-              backgroundColor: YarnColors.soft,
-              foregroundColor: YarnColors.ink,
-              fixedSize: const Size.square(44),
-              tapTargetSize: .shrinkWrap,
-            ),
-            icon: const Icon(CupertinoIcons.chat_bubble_2_fill, size: 23),
+          Stack(
+            clipBehavior: .none,
+            children: [
+              SoftIconButton(
+                icon: CupertinoIcons.chat_bubble_2_fill,
+                iconSize: 23,
+                tooltip: 'Messages',
+                onPressed: () =>
+                    unawaited(Navigator.of(context).push(AppRoutes.inbox())),
+              ),
+              if (unreadMessages > 0)
+                Positioned(
+                  top: -4,
+                  right: -4,
+                  child: IgnorePointer(child: UnreadBadge(unreadMessages)),
+                ),
+            ],
           ),
           const Spacer(),
           Semantics(
@@ -246,7 +268,7 @@ class _PostsHeading extends StatelessWidget {
         children: [
           const Expanded(
             child: Text(
-              'Recently Post',
+              'Recent posts',
               style: TextStyle(fontSize: 16, color: YarnColors.muted),
             ),
           ),

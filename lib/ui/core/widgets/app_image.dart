@@ -39,7 +39,13 @@ class AppImage extends StatelessWidget {
       excludeFromSemantics: semanticLabel == null,
       frameBuilder: (_, child, frame, _) => ColoredBox(
         color: YarnColors.soft,
-        child: frame == null ? const SizedBox.expand() : child,
+        child: SizedBox.expand(
+          child: AnimatedOpacity(
+            duration: quick,
+            opacity: frame == null ? 0 : 1,
+            child: child,
+          ),
+        ),
       ),
       errorBuilder: (_, _, _) =>
           fallback ??

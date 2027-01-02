@@ -4,45 +4,61 @@ import 'package:yarn/domain/models/post.dart';
 import 'package:yarn/ui/core/theme.dart';
 import 'package:yarn/ui/core/widgets/avatar.dart';
 
-/// Author photo and name, with where and when the post was made.
+/// Author photo and name, with when the post was made.
 class PostAuthorRow extends StatelessWidget {
-  const PostAuthorRow(this.post, {super.key, this.trailing});
+  const PostAuthorRow(this.post, {super.key, this.trailing, this.onTap});
 
   final Post post;
   final Widget? trailing;
 
+  /// Called when the author's photo or name is tapped.
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final author = post.author;
+    final details = Row(
+      spacing: 11,
       children: [
-        Avatar(post.author.avatar, size: 40),
-        const SizedBox(width: 9),
+        Avatar(author.avatar, size: 44),
         Expanded(
           child: Column(
             crossAxisAlignment: .start,
+            spacing: 1,
             children: [
               Text(
-                post.author.firstName,
-                style: const TextStyle(fontSize: 17, fontWeight: .w600),
+                author.firstName,
+                maxLines: 1,
+                overflow: .ellipsis,
+                style: const TextStyle(fontSize: 16.5, fontWeight: .w700),
               ),
-              Text.rich(
-                TextSpan(
-                  text: 'Posted in ${post.community}',
-                  children: [
-                    TextSpan(
-                      text: ' – ${timeAgo(post.createdAt)}',
-                      style: TextStyle(
-                        color: YarnColors.muted.withValues(alpha: 0.75),
-                      ),
-                    ),
-                  ],
-                ),
-                style: const TextStyle(fontSize: 15, color: YarnColors.muted),
+              Text(
+                '${author.handle} · ${timeAgo(post.createdAt)}',
+                maxLines: 1,
+                overflow: .ellipsis,
+                style: const TextStyle(fontSize: 14, color: YarnColors.muted),
               ),
             ],
           ),
         ),
-        ?trailing,
+      ],
+    );
+    return Row(
+      children: [
+        Expanded(
+          child: onTap == null
+              ? details
+              : Semantics(
+                  button: true,
+                  child: GestureDetector(
+                    behavior: .opaque,
+                    onTap: onTap,
+                    child: details,
+                  ),
+                ),
+        ),
+        if (trailing case final trailing?)
+          Padding(padding: const .only(left: 9), child: trailing),
       ],
     );
   }
@@ -50,9 +66,10 @@ class PostAuthorRow extends StatelessWidget {
 
 /// Body text with `@name` words coloured.
 class MentionText extends StatelessWidget {
-  const MentionText(this.text, {super.key});
+  const MentionText(this.text, {super.key, this.size = 15.5});
 
   final String text;
+  final double size;
 
   static final _mention = RegExp(r'@\w+');
 
@@ -77,7 +94,7 @@ class MentionText extends StatelessWidget {
     );
     return Text.rich(
       TextSpan(children: spans),
-      style: const TextStyle(fontSize: 15.5, height: 1.42, fontWeight: .w500),
+      style: TextStyle(fontSize: size, height: 1.42, fontWeight: .w500),
     );
   }
 }

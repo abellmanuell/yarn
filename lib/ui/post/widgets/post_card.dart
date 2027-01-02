@@ -40,7 +40,7 @@ class _PostCardState extends State<PostCard> {
         child: Material(
           color: Colors.white,
           shape: RoundedRectangleBorder(
-            borderRadius: .circular(20),
+            borderRadius: .circular(24),
             side: const BorderSide(color: YarnColors.divider),
           ),
           clipBehavior: .antiAlias,
@@ -50,13 +50,13 @@ class _PostCardState extends State<PostCard> {
               crossAxisAlignment: .stretch,
               children: [
                 Padding(
-                  padding: const .fromLTRB(18, 24, 18, 14),
+                  padding: const .fromLTRB(18, 18, 18, 14),
                   child: Column(
                     crossAxisAlignment: .start,
+                    spacing: 14,
                     children: [
                       PostAuthorRow(post),
-                      const SizedBox(height: 14),
-                      MentionText(post.text),
+                      if (post.text.isNotEmpty) MentionText(post.text),
                     ],
                   ),
                 ),

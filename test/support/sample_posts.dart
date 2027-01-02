@@ -26,7 +26,6 @@ final _patagonia = Post(
   reactionCount: 1284,
   commentCount: 3,
   author: nilesh,
-  community: 'u8s',
   createdAt: _ago(hours: 1),
   text:
       "Discover adventure in patagonia's peaks or serenity provence's "
@@ -45,7 +44,6 @@ final discoverPosts = [
     reactionCount: 431,
     commentCount: 1,
     author: marcus,
-    community: 'streetlab',
     createdAt: _ago(hours: 2),
     text: 'One clean line before the park filled up. Saturday again @kofi?',
     media: const [_skateLine],
@@ -55,7 +53,6 @@ final discoverPosts = [
     reactionCount: 158,
     commentCount: 1,
     author: kofi,
-    community: 'streetlab',
     createdAt: _ago(hours: 2),
     text: 'Everything from this morning with @marcus',
     media: const [_skateJump, Photo('$_images/skater.jpg'), _skateLine],
@@ -65,7 +62,6 @@ final discoverPosts = [
     reactionCount: 312,
     commentCount: 1,
     author: currentUser,
-    community: 'trailheads',
     createdAt: _ago(hours: 3),
     text: 'Two lakes, one summit and no signal. Thanks for the route @kofi',
     media: const [
@@ -84,7 +80,6 @@ final followingPosts = [
     reactionCount: 96,
     commentCount: 2,
     author: kofi,
-    community: 'streetlab',
     createdAt: _ago(minutes: 20),
     text: 'Golden hour laps with @marcus before the park closed',
     media: const [
@@ -98,7 +93,6 @@ final followingPosts = [
     reactionCount: 540,
     commentCount: 1,
     author: amara,
-    community: 'movement',
     createdAt: _ago(hours: 2),
     text: 'Gravity is only a suggestion. Shot by @tom',
     media: const [Photo('$_images/dancer_sky.jpg'), Photo('$_images/leap.jpg')],
@@ -112,7 +106,6 @@ final profilePosts = [
     reactionCount: 208,
     commentCount: 1,
     author: currentUser,
-    community: 'runclub',
     createdAt: _ago(days: 1),
     text: 'New pair, same slow pace. See you Sunday @nilesh',
     media: const [Photo('$_images/shoe_blue.jpg')],
@@ -125,7 +118,6 @@ final profileMentions = [
     reactionCount: 77,
     commentCount: 1,
     author: tom,
-    community: 'summits',
     createdAt: _ago(hours: 4),
     text: 'Worth every step with @dw_beats',
     media: const [

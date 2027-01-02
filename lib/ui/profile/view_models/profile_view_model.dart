@@ -16,15 +16,17 @@ enum ProfileTab { posts, mentions }
 
 class ProfileViewModel extends ChangeNotifier {
   ProfileViewModel({
-    required PostRepository postRepository,
+    required this._postRepository,
     required this._auth,
     required this._stories,
     required this._users,
   }) : _lists = {
-         .posts: PostList(postRepository, PostSource.mine),
-         .mentions: PostList(postRepository, PostSource.mentions),
+         .posts: PostList(_postRepository, PostSource.mine),
+         .mentions: PostList(_postRepository, PostSource.mentions),
        },
+       _deletedCount = _postRepository.deletedIds.length,
        _shownUser = _users.currentUser {
+    _postRepository.addListener(_postsChanged);
     for (final list in _lists.values) {
       list.addListener(notifyListeners);
     }
@@ -33,12 +35,14 @@ class ProfileViewModel extends ChangeNotifier {
     unawaited(_loadStats());
   }
 
+  final PostRepository _postRepository;
   final AuthRepository _auth;
   final StoryRepository _stories;
   final UserRepository _users;
   final Map<ProfileTab, PostList> _lists;
 
   User _shownUser;
+  int _deletedCount;
   ProfileTab _tab = .posts;
   ProfileStats? _stats;
   bool _disposed = false;
@@ -61,6 +65,13 @@ class ProfileViewModel extends ChangeNotifier {
   Future<void> refresh() => (posts.refresh(), _loadStats()).wait;
 
   Future<void> signOut() => _auth.signOut();
+
+  void _postsChanged() {
+    final count = _postRepository.deletedIds.length;
+    if (count == _deletedCount) return;
+    _deletedCount = count;
+    unawaited(_loadStats());
+  }
 
   void _usersChanged() {
     if (identical(user, _shownUser)) return;
@@ -87,6 +98,7 @@ class ProfileViewModel extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _users.removeListener(_usersChanged);
+    _postRepository.removeListener(_postsChanged);
     for (final list in _lists.values) {
       list.dispose();
     }

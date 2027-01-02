@@ -14,6 +14,12 @@ abstract class PostRepository extends ChangeNotifier {
   /// The newest known version of [post], so every view of it agrees.
   Post latest(Post post);
 
+  /// Ids of posts deleted since signing in, for lists to leave out.
+  Set<String> get deletedIds;
+
+  /// Deletes one of the current user's posts, with its photos and videos.
+  Future<void> deletePost(Post post);
+
   /// Sets the current user's reaction, or removes it when [emoji] is null.
   /// Shows at once, and is undone if it fails.
   Future<void> setReaction(Post post, String? emoji);
@@ -30,7 +36,6 @@ abstract class PostRepository extends ChangeNotifier {
   Future<String> uploadMedia(PickedMedia media);
 
   Future<Post> createPost({
-    required String community,
     required String text,
     required List<String> mediaIds,
   });

@@ -6,7 +6,6 @@ class Post {
   const Post({
     required this.id,
     required this.author,
-    required this.community,
     required this.createdAt,
     required this.text,
     this.media = const [],
@@ -18,7 +17,6 @@ class Post {
 
   final String id;
   final User author;
-  final String community;
   final DateTime createdAt;
 
   /// Body text. Words starting with `@` are shown as mentions.
@@ -57,7 +55,6 @@ class Post {
   }) => Post(
     id: id,
     author: author,
-    community: community,
     createdAt: createdAt,
     text: text,
     media: media,

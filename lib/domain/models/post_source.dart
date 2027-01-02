@@ -1,11 +1,42 @@
+import 'package:yarn/domain/models/user.dart';
+
 /// The lists of posts the app shows.
-enum PostSource {
-  discover,
-  following,
+sealed class PostSource {
+  const PostSource();
 
-  /// By the current user.
-  mine,
+  static const discover = DiscoverPosts();
+  static const following = FollowingPosts();
+  static const mine = MyPosts();
+  static const mentions = MyMentions();
+}
 
-  /// Mentioning the current user.
-  mentions,
+final class DiscoverPosts extends PostSource {
+  const DiscoverPosts();
+}
+
+final class FollowingPosts extends PostSource {
+  const FollowingPosts();
+}
+
+/// By the current user.
+final class MyPosts extends PostSource {
+  const MyPosts();
+}
+
+/// Mentioning the current user.
+final class MyMentions extends PostSource {
+  const MyMentions();
+}
+
+final class PostsBy extends PostSource {
+  const PostsBy(this.user);
+
+  final User user;
+}
+
+/// Containing some text.
+final class PostsMatching extends PostSource {
+  const PostsMatching(this.text);
+
+  final String text;
 }

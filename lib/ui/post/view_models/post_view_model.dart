@@ -46,6 +46,8 @@ class PostViewModel extends ChangeNotifier {
   Post get post => _posts.latest(_post);
   User get currentUser => _users.currentUser;
 
+  bool get isMine => post.author.id == currentUser.id;
+
   /// The current user's emoji, if any.
   String? get reaction => post.myReaction;
   int get reactionCount => post.reactionCount;
@@ -91,7 +93,7 @@ class PostViewModel extends ChangeNotifier {
 
   Future<void> _loadFollowing() async {
     final author = post.author;
-    if (author.id == currentUser.id) return;
+    if (isMine) return;
     try {
       _following = await _users.isFollowing(author);
       if (!_disposed) notifyListeners();
@@ -132,6 +134,8 @@ class PostViewModel extends ChangeNotifier {
     _comments = [..._comments, comment];
     notifyListeners();
   }
+
+  Future<void> delete() => _posts.deletePost(post);
 
   Future<void> share({required Rect origin}) => _shareService.shareText(
     '${post.author.firstName} on Yarn: ${post.text}',

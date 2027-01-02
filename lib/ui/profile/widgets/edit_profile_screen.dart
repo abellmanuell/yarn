@@ -61,13 +61,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       canPop: !saving,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text(
-            'Edit profile',
-            style: TextStyle(fontSize: 17.5, fontWeight: .w600),
-          ),
-          centerTitle: true,
-          backgroundColor: YarnColors.page,
-          systemOverlayStyle: SystemUiOverlayStyle.dark,
+          title: const Text('Edit profile'),
           leading: IconButton(
             tooltip: 'Close',
             onPressed: saving ? null : () => Navigator.of(context).pop(),

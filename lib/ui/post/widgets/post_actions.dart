@@ -45,9 +45,12 @@ class PostActions extends StatelessWidget {
           tooltip: saved ? 'Remove from saved' : 'Save',
           color: saved ? YarnColors.accent : YarnColors.ink,
           onPressed: () => unawaited(attempt(context, viewModel.toggleSaved)),
-          icon: Icon(
-            saved ? CupertinoIcons.bookmark_fill : CupertinoIcons.bookmark,
-            size: 21,
+          icon: _Pop(
+            Icon(
+              saved ? CupertinoIcons.bookmark_fill : CupertinoIcons.bookmark,
+              key: ValueKey(saved),
+              size: 21,
+            ),
           ),
         ),
       ],
@@ -119,18 +122,44 @@ class _ReactionButtonState extends State<_ReactionButton> {
         ),
       ],
       child: _CountButton(
-        icon: reaction == null
-            ? const Icon(CupertinoIcons.heart, size: 22, semanticLabel: 'React')
-            : Text(
-                reaction,
-                semanticsLabel: 'Your reaction: $reaction',
-                textScaler: .noScaling,
-                style: const TextStyle(fontSize: 18),
-              ),
+        icon: _Pop(
+          reaction == null
+              ? const Icon(
+                  CupertinoIcons.heart,
+                  size: 22,
+                  semanticLabel: 'React',
+                )
+              : Text(
+                  reaction,
+                  key: ValueKey(reaction),
+                  semanticsLabel: 'Your reaction: $reaction',
+                  textScaler: .noScaling,
+                  style: const TextStyle(fontSize: 18),
+                ),
+        ),
         count: viewModel.reactionCount,
         onPressed: () => unawaited(attempt(context, viewModel.toggleReaction)),
         onLongPress: _menu.open,
       ),
+    );
+  }
+}
+
+/// Springs in when [child] is replaced by one with another key.
+class _Pop extends StatelessWidget {
+  const _Pop(this.child);
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 280),
+      reverseDuration: Duration.zero,
+      switchInCurve: Curves.easeOutBack,
+      transitionBuilder: (child, animation) =>
+          ScaleTransition(scale: animation, child: child),
+      child: child,
     );
   }
 }

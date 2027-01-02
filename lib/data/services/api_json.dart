@@ -1,5 +1,7 @@
 import 'package:yarn/domain/models/comment.dart';
+import 'package:yarn/domain/models/conversation.dart';
 import 'package:yarn/domain/models/media.dart';
+import 'package:yarn/domain/models/message.dart';
 import 'package:yarn/domain/models/page.dart';
 import 'package:yarn/domain/models/post.dart';
 import 'package:yarn/domain/models/profile_stats.dart';
@@ -40,7 +42,6 @@ ProfileStats statsFromJson(Json json) => ProfileStats(
 Post postFromJson(Json json) => Post(
   id: json['id'] as String,
   author: userFromJson(json['author'] as Json),
-  community: json['community'] as String,
   createdAt: DateTime.parse(json['createdAt'] as String),
   text: json['text'] as String,
   media: [
@@ -57,6 +58,19 @@ Comment commentFromJson(Json json) => Comment(
   author: userFromJson(json['author'] as Json),
   createdAt: DateTime.parse(json['createdAt'] as String),
   text: json['text'] as String,
+);
+
+Message messageFromJson(Json json) => Message(
+  id: json['id'] as String,
+  senderId: json['senderId'] as String,
+  createdAt: DateTime.parse(json['createdAt'] as String),
+  text: json['text'] as String,
+);
+
+Conversation conversationFromJson(Json json) => Conversation(
+  user: userFromJson(json['user'] as Json),
+  lastMessage: messageFromJson(json['lastMessage'] as Json),
+  unreadCount: json['unreadCount'] as int,
 );
 
 Page<T> pageFromJson<T>(Json json, String key, T Function(Json) item) => Page([

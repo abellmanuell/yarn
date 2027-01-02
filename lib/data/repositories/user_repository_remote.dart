@@ -4,6 +4,7 @@ import 'package:yarn/data/services/api_client.dart';
 import 'package:yarn/data/services/api_json.dart';
 import 'package:yarn/domain/models/profile_stats.dart';
 import 'package:yarn/domain/models/user.dart';
+import 'package:yarn/domain/models/user_profile.dart';
 
 class UserRepositoryRemote extends UserRepository {
   UserRepositoryRemote({
@@ -68,10 +69,26 @@ class UserRepositoryRemote extends UserRepository {
   }
 
   @override
-  Future<bool> isFollowing(User user) async {
-    final json = await _api.send('GET', '/users/${bareHandle(user)}');
-    return json['followedByMe'] as bool;
+  Future<List<User>> search(String text) async {
+    final json = await _api.send('GET', '/users', query: {'search': text});
+    return [
+      for (final user in json['users'] as List) userFromJson(user as Json),
+    ];
   }
+
+  @override
+  Future<UserProfile> fetchProfile(User user) async {
+    final json = await _api.send('GET', '/users/${bareHandle(user)}');
+    return UserProfile(
+      user: userFromJson(json['user'] as Json),
+      stats: statsFromJson(json['stats'] as Json),
+      followedByMe: json['followedByMe'] as bool,
+    );
+  }
+
+  @override
+  Future<bool> isFollowing(User user) async =>
+      (await fetchProfile(user)).followedByMe;
 
   @override
   Future<void> setFollowing(User user, {required bool following}) async {

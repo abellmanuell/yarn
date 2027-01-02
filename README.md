@@ -66,4 +66,6 @@ Dependencies point one way: widgets → view models → repositories → service
   the app returns to the sign-in screen.
 - Repositories are made afresh for each signed-in user, in
   `config/dependencies.dart`.
+- The server can't push yet, so `PollWhileVisible` asks for new messages while
+  a screen that shows them is open.
 - Stories are still sample data. The server doesn't have them yet.

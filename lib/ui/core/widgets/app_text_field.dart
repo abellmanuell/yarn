@@ -17,6 +17,10 @@ InputDecoration appFieldDecoration(String label, {String? helper}) =>
         borderRadius: .circular(16),
         borderSide: .none,
       ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: .circular(16),
+        borderSide: const BorderSide(color: YarnColors.accent, width: 1.5),
+      ),
     );
 
 /// A wide button that shows when it's busy.
@@ -40,7 +44,6 @@ class SubmitButton extends StatelessWidget {
       onPressed: busy ? null : onPressed,
       style: FilledButton.styleFrom(
         minimumSize: const Size.fromHeight(52),
-        shape: const StadiumBorder(),
         textStyle: const TextStyle(
           fontFamily: 'Figtree',
           fontSize: 17,

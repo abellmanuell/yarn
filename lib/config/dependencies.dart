@@ -2,6 +2,8 @@ import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 import 'package:yarn/data/repositories/auth_repository.dart';
 import 'package:yarn/data/repositories/auth_repository_remote.dart';
+import 'package:yarn/data/repositories/message_repository.dart';
+import 'package:yarn/data/repositories/message_repository_remote.dart';
 import 'package:yarn/data/repositories/post_repository.dart';
 import 'package:yarn/data/repositories/post_repository_remote.dart';
 import 'package:yarn/data/repositories/story_repository.dart';
@@ -27,6 +29,7 @@ class Dependencies {
     required this.auth,
     required this.users,
     required this.posts,
+    required this.messages,
     this.stories = const StoryRepositoryLocal(),
     this.mediaPicker = const MediaPickerService(),
   });
@@ -51,6 +54,7 @@ class Dependencies {
         api: api,
         currentUser: () => auth.currentUser ?? user,
       ),
+      messages: (_) => MessageRepositoryRemote(api: api),
       mediaPicker: mediaPicker,
     );
   }
@@ -60,6 +64,7 @@ class Dependencies {
   // Made for each signed-in user, so nothing carries over between accounts.
   final UserRepository Function(User user) users;
   final PostRepository Function(User user) posts;
+  final MessageRepository Function(User user) messages;
 
   final StoryRepository stories;
   final MediaPickerService mediaPicker;
@@ -74,6 +79,7 @@ class Dependencies {
     Provider.value(value: stories),
     ChangeNotifierProvider(create: (_) => users(user)),
     ChangeNotifierProvider(create: (_) => posts(user)),
+    ChangeNotifierProvider(create: (_) => messages(user)),
     ChangeNotifierProvider(create: (_) => VideoSession()),
   ];
 }
